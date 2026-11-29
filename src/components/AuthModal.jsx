@@ -6,9 +6,11 @@ import { loginUser, registerUser } from '../services/api'
 export default function AuthModal({ onClose, onAuthChange }) {
   const [mode, setMode] = useState('login') // 'login' | 'register'
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [showSampleAccounts, setShowSampleAccounts] = useState(false)
 
   function switchMode(next) {
     setMode(next)
@@ -35,14 +37,18 @@ export default function AuthModal({ onClose, onAuthChange }) {
       setError('Email is required.')
       return
     }
+    if (!password.trim()) {
+      setError('Password is required.')
+      return
+    }
     if (mode === 'register' && !name.trim()) {
       setError('Display name is required.')
       return
     }
     if (mode === 'register') {
-      run(() => registerUser(name.trim(), email.trim()))
+      run(() => registerUser(name.trim(), email.trim(), password))
     } else {
-      run(() => loginUser(email.trim()))
+      run(() => loginUser(email.trim(), password))
     }
   }
 
@@ -51,14 +57,9 @@ export default function AuthModal({ onClose, onAuthChange }) {
   const labelCls = 'block text-[12px] font-medium text-ink'
 
   return (
-    <Modal title="Sign in (Demo)" onClose={onClose}>
+    <Modal title="Sign in" onClose={onClose}>
       <div className="px-5 py-4">
-        <div className="rounded-md border border-line bg-paper px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
-          Demo only: authentication is simulated in the browser with localStorage. No passwords are
-          collected or stored, and real sign-in will be handled by the backend.
-        </div>
-
-        <div className="mt-3 flex gap-1 rounded-md border border-line p-1" role="tablist" aria-label="Login or register">
+        <div className="flex gap-1 rounded-md border border-line p-1" role="tablist" aria-label="Login or register">
           <button
             type="button"
             role="tab"
@@ -104,6 +105,15 @@ export default function AuthModal({ onClose, onAuthChange }) {
               className={`mt-1 ${inputCls}`}
             />
           </div>
+          <div>
+            <label htmlFor="a-password" className={labelCls}>Password</label>
+            <input
+              id="a-password" type="password" value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className={`mt-1 ${inputCls}`}
+            />
+          </div>
 
           {error && (
             <p className="rounded-md border border-lost bg-lost-bg px-3 py-2 text-[12px] text-lost" role="alert">
@@ -116,33 +126,46 @@ export default function AuthModal({ onClose, onAuthChange }) {
             disabled={busy}
             className="inline-flex h-9 w-full items-center justify-center rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? 'Working…' : mode === 'login' ? 'Log in' : 'Create demo account'}
+            {busy ? 'Working…' : mode === 'login' ? 'Log in' : 'Create account'}
           </button>
         </form>
 
-        <div className="mt-4 border-t border-line pt-3">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-ink-soft">One-click demo sessions</p>
-          <div className="mt-2 grid gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => run(() => loginUser('demo@foundit.app'))}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60"
-            >
-              <User size={14} aria-hidden="true" />
-              Sign in as Demo User
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => run(() => loginUser('admin@foundit.app'))}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60"
-            >
-              <ShieldCheck size={14} aria-hidden="true" />
-              Sign in as Demo Admin
-            </button>
-          </div>
-        </div>
+        {mode === 'login' && <div className="mt-4 border-t border-line pt-3">
+          <button
+            type="button"
+            aria-expanded={showSampleAccounts}
+            aria-controls="sample-account-options"
+            onClick={() => setShowSampleAccounts((shown) => !shown)}
+            className="text-[11px] text-ink-soft underline decoration-line-strong underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            {showSampleAccounts ? 'Hide sample accounts' : 'Sample accounts'}
+          </button>
+          {showSampleAccounts && (
+            <div id="sample-account-options" className="mt-2 grid gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => run(() => loginUser('demo@foundit.app', 'password123'))}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60"
+              >
+                <User size={14} aria-hidden="true" />
+                Sign in as community member
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => run(() => loginUser('admin@foundit.app', 'password123'))}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60"
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+                Sign in as administrator
+              </button>
+            </div>
+          )}
+          <p className="mt-3 text-[10px] leading-relaxed text-ink-soft">
+            Pilot notice: sign-in and contact access are not production-secure. Avoid sharing sensitive information.
+          </p>
+        </div>}
       </div>
     </Modal>
   )

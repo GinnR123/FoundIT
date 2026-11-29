@@ -1,93 +1,70 @@
 # FoundIt — Community Lost & Found
 
-A frontend prototype for **FoundIt**, a community Lost and Found web application built with
-**React, Vite, Tailwind CSS v4, Lucide React, and Leaflet (OpenStreetMap)**.
+FoundIt is a full-stack community Lost & Found prototype. The root directory contains the React + Vite frontend; `backend/` contains the Express API, MySQL schema and seed data, ETL job, and backend tests.
 
-This is a **frontend-only prototype**. All data is mocked in `src/services/api.js` and persisted
-with `localStorage`. There is no backend, no database, and no real authentication — every
-`// TODO:` comment in `src/services/api.js` marks where a future Express + MySQL endpoint
-should be wired in.
+## Requirements
 
-## Getting started
+- Node.js
+- MySQL 8 or compatible MariaDB
+- Root frontend dependencies and backend dependencies installed separately
 
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # production build check
-```
+## Local setup
 
-## Project structure
+1. Install frontend dependencies from the repository root and start Vite:
 
-```
-src/
-├── components/        # Navbar, FilterBar, ItemFeed, ItemCard, ItemDetailModal,
-│                      #   ItemMap, ReportModal, AuthModal, Modal
-├── data/              # mockItems.js — generic community demo reports
-├── hooks/             # useLeafletMap.js — Leaflet init/cleanup
-└── services/          # api.js — single source for all data operations
-```
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-## Data contract
+   The frontend is served at `http://localhost:5173`.
 
-Every item object uses these exact snake_case keys (matches the MySQL schema — do not rename):
+2. In a second terminal, configure and start the backend:
 
-| Field | Type |
-|---|---|
-| `id` | `number` |
-| `user_id` | `number` |
-| `full_name` | `string` |
-| `contact_info` | `string` |
-| `type` | `'LOST'` or `'FOUND'` |
-| `title` | `string` |
-| `description` | `string` |
-| `category` | `'Wallet / Bag'`, `'ID / Document'`, `'Gadget'`, `'Keys'`, `'Pet'`, or `'Other'` |
-| `location_name` | `string` |
-| `latitude` | `number` or `null` |
-| `longitude` | `number` or `null` |
-| `status` | `'OPEN'` or `'RESOLVED'` |
-| `matched_item_id` | `number` or `null` |
-| `created_at` | ISO timestamp `string` |
+   ```bash
+   cd backend
+   npm install
+   ```
 
-## Mock API service (`src/services/api.js`)
+   Copy `.env.example` to `.env` and set the local database connection. It currently contains `DB_HOST=localhost`, `DB_PORT=3306`, `DB_USER=root`, `DB_PASSWORD=your_mysql_password`, `DB_NAME=foundit_db`, `PORT=5000`, `CLIENT_URL=http://localhost:5173`, and a blank `GEMINI_API_KEY`. Replace the password placeholder with the local MySQL password. Set `DB_PORT=3308` when using an XAMPP instance on port 3308. Keep `.env` local; it is ignored by Git.
 
-All data operations go through this single service. Functions are async and currently backed by
-`localStorage`; replace each body with a `fetch(...)` call when the backend is ready:
+3. Create and seed the database, then start the API:
 
-- `getItems()` — `GET /api/items`
-- `createItem(payload)` — `POST /api/items`
-- `resolveItem(id)` — `PATCH /api/items/:id/resolve`
-- `getPossibleMatches(itemId)` — `GET /api/items/:id/matches`
-- `loginUser(email)` — `POST /api/auth/login`
-- `registerUser(full_name, email)` — `POST /api/auth/register`
-- `logoutUser()` — clears the session
-- `analyzeReportText(description, type)` — `POST /api/ai/analyze`
+   ```bash
+   mysql -h localhost -P 3306 -u root -p < sql/schema.sql
+   mysql -h localhost -P 3306 -u root -p < sql/seed.sql
+   npm run etl
+   npm run dev
+   ```
 
-### AI endpoint contracts
+   Substitute your configured port and credentials as needed. The API runs at `http://localhost:5000`; the frontend calls its `/api` routes.
 
-**`POST /api/ai/analyze`**
-```json
-// Request
-{ "description": "I lost my black wallet near Roxas Avenue", "type": "LOST" }
-// Response
-{ "suggested_title": "Lost: I lost my black wallet near", "suggested_category": "Wallet / Bag", "suggested_location": "Roxas Avenue", "is_demo": true }
-```
+4. Run the backend test suite from `backend/` when needed:
 
-**`GET /api/items/:id/matches`**
-```json
-// Response
-[{ "id": 4, "type": "FOUND", "title": "...", ..., "match_reason": "Matching category and nearby location" }]
-```
+   ```bash
+   npm test
+   ```
 
-## Privacy rules
+## Main features
 
-- `contact_info` is hidden on public feed cards.
-- It is shown only in `ItemDetailModal` to a signed-in demo user.
-- No passwords or secrets are stored in `localStorage`.
+- Public Lost & Found feed with type, category, and text filters
+- Finder search for open reports, including date ranges
+- Leaflet map and user-triggered OpenStreetMap Nominatim location lookup
+- Report submission, item details, possible matches, and resolution flow
+- Insights view backed by the `dw_` tables and refreshed by the ETL job
 
-## Design notes
+## Item response contract
 
-Editorial civic-utility style: warm ivory `#F4F3ED` background, pure white surfaces,
-crisp `1px` borders (`#E4E2DA`), charcoal text (`#1A1918`), muted slate secondary text
-(`#B6B3AB`). Status accents: `LOST` (amber `#B45309` on `#FEF3C7`), `FOUND` (forest green
-`#15803D` on `#DCFCE7`), `RESOLVED` (muted gray). No gradients, no hero banners, no
-glassmorphism, no cards rounder than `rounded-lg`.
+Item API responses use these exact 14 snake_case fields: `id`, `user_id`, `full_name`, `contact_info`, `type`, `title`, `description`, `category`, `location_name`, `latitude`, `longitude`, `status`, `matched_item_id`, and `created_at`. Preserve these names and types when changing the API or database mapping.
+
+## Known limitations
+
+- This is an MVP/demo. The frontend currently sends a demo Bearer value derived from the local session ID; the backend does not verify it as a signed credential or enforce owner/admin authorization on resolve. Do not treat it as production authentication.
+- `GET /api/items` currently returns `contact_info` as part of the required 14-field item object. The frontend hides it in public cards, but the API response is public; this is not production privacy protection.
+- When the backend is unreachable, the frontend may use localStorage demo data. HTTP error responses are surfaced and do not trigger the mock fallback.
+- Finder currently uses the deterministic backend keyword fallback. Gemini integration and evaluation are assigned to Member 3.
+- Nominatim geocoding is user-triggered from the browser and sends the entered location text to OpenStreetMap.
+
+## Member 3 Handoff
+
+See [MEMBER3_HANDOFF.md](MEMBER3_HANDOFF.md) for the current routes and contracts, exact local setup, Gemini integration plan, evaluation and load-test plan. The current backend test suite contains 5 tests. Root `npm run lint` checks the frontend only; backend files are globally ignored. Run `npm run build` from the root and `npm test` from `backend/` for the build and backend test checks.

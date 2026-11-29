@@ -7,6 +7,7 @@ import ItemDetailModal from './components/ItemDetailModal'
 import ReportModal from './components/ReportModal'
 import AuthModal from './components/AuthModal'
 import Finder from './components/Finder'
+import Insights from './components/Insights'
 import HowItWorksModal from './components/HowItWorksModal'
 import { getItems, getSession, logoutUser } from './services/api'
 
@@ -21,7 +22,7 @@ export default function App() {
   const [selectedItemId, setSelectedItemId] = useState(null)
   const [focusItemId, setFocusItemId] = useState(null)
   const [openModal, setOpenModal] = useState(null) // 'auth' | 'report' | null
-  const [view, setView] = useState('feed') // 'feed' | 'finder'
+  const [view, setView] = useState('feed') // 'feed' | 'finder' | 'insights'
   const [loadError, setLoadError] = useState(null)
 
   useEffect(() => {
@@ -99,6 +100,8 @@ export default function App() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4">
         {view === 'finder' ? (
           <Finder items={items} onSelectItem={handleSelectItem} />
+        ) : view === 'insights' ? (
+          <Insights />
         ) : (
         <>
         <div className="mb-5 border-b border-line-strong pb-3">
@@ -165,8 +168,8 @@ export default function App() {
 
       <footer className="border-t border-line bg-surface py-3">
         <div className="mx-auto max-w-6xl px-4 text-[11px] text-ink-soft">
-          FoundIt is a frontend prototype with demo data and simulated sign-in.
-          Map data &copy; OpenStreetMap contributors.
+          FoundIt Lost &amp; Found · Sign-in and contact access are limited in this pilot.
+          {' '}Map data &copy; OpenStreetMap contributors.
         </div>
       </footer>
 

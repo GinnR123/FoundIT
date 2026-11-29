@@ -30,6 +30,16 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
           >
             Finder
           </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('insights')}
+            aria-current={view === 'insights' ? 'page' : undefined}
+            className={`-mb-px h-14 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+              view === 'insights' ? 'border-accent text-ink' : 'border-transparent text-ink-soft hover:text-ink'
+            }`}
+          >
+            Insights
+          </button>
         </nav>
 
         <button
@@ -46,8 +56,6 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
               <span className="hidden items-center gap-1.5 text-xs text-ink-soft sm:flex">
                 {session.role === 'admin' && <ShieldCheck size={13} aria-hidden="true" />}
                 Signed in as <span className="font-medium text-ink">{session.full_name}</span>
-                <span className="text-line-strong">|</span>
-                <span className="italic">demo session</span>
               </span>
               <button
                 type="button"

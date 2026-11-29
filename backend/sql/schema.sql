@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS items (
   status ENUM('OPEN','RESOLVED') DEFAULT 'OPEN',
   matched_item_id INT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_items_status_created_at (status, created_at),
+  INDEX idx_items_type_status (type, status),
   CONSTRAINT fk_items_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 

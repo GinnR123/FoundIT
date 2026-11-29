@@ -33,7 +33,7 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
         {item.matched_item_id != null && (
           <span
             className="inline-flex h-5 items-center rounded border border-dashed border-line-strong px-1.5 text-[11px] text-ink-soft"
-            title="Simulated match indicator for the prototype — no live AI matching is running."
+            title="Suggested match based on report details; review it before following up."
           >
             Possible Match #{item.matched_item_id}
           </span>

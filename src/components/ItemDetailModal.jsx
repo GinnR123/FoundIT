@@ -51,7 +51,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
           {item.matched_item_id != null && (
             <span
               className="inline-flex h-5 items-center rounded border border-dashed border-line-strong px-1.5 text-[11px] text-ink-soft"
-              title="Simulated match indicator for the prototype — no live AI matching is running."
+              title="Suggested match based on report details; review it before following up."
             >
               Possible Match #{item.matched_item_id}
             </span>
@@ -105,12 +105,12 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
               <p className="mt-0.5 text-[13px] text-ink">{item.contact_info || 'Not provided'}</p>
               <p className="mt-1 flex items-start gap-1 text-[11px] text-ink-soft">
                 <ShieldAlert size={12} aria-hidden="true" className="mt-0.5 shrink-0" />
-                Demo only: sign-in is simulated in the browser. Real access control will be enforced by the backend.
+                Pilot notice: contact access is not production-secure. Avoid sharing sensitive information.
               </p>
             </>
           ) : (
             <p className="mt-0.5 text-[12px] text-ink-soft">
-              Sign in (demo) to view contact details.
+              Sign in to view contact details.
             </p>
           )}
         </div>
@@ -139,7 +139,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
               <p className="text-[12px] font-medium text-ink">
                 Possible Match #{item.matched_item_id}
               </p>
-              <span className="text-[11px] text-ink-soft">Simulated match</span>
+              <span className="text-[11px] text-ink-soft">Suggested match</span>
             </div>
             <div className="px-3 py-2.5">
               {matchesLoading ? (
@@ -170,7 +170,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
                 ))
               )}
               <p className="mt-2 text-[11px] text-ink-soft">
-                Match suggestions are simulated in this frontend prototype until connected to the backend AI service.
+                Suggestions are based on report details and may need manual confirmation.
               </p>
             </div>
           </div>

@@ -2,8 +2,8 @@
 export const CATEGORIES = ['Wallet / Bag', 'ID / Document', 'Gadget', 'Keys', 'Pet', 'Other']
 
 export const MOCK_USERS = [
-  { id: 1, full_name: 'Demo User', email: 'demo@foundit.app', role: 'user' },
-  { id: 2, full_name: 'Demo Admin', email: 'admin@foundit.app', role: 'admin' },
+  { id: 1, full_name: 'Community Member', email: 'demo@foundit.app', role: 'user' },
+  { id: 2, full_name: 'Administrator', email: 'admin@foundit.app', role: 'admin' },
   { id: 3, full_name: 'Maria Santos', email: 'maria@example.com', role: 'user' },
   { id: 4, full_name: 'James Cruz', email: 'james@example.com', role: 'user' },
 ]
@@ -44,7 +44,7 @@ export const MOCK_ITEMS = [
   {
     id: 3,
     user_id: 1,
-    full_name: 'Demo User',
+    full_name: 'Community Member',
     contact_info: 'demo@foundit.app / 555-010-0821',
     type: 'LOST',
     title: 'University ID card in clear sleeve',
@@ -92,7 +92,7 @@ export const MOCK_ITEMS = [
   {
     id: 6,
     user_id: 2,
-    full_name: 'Demo Admin',
+    full_name: 'Administrator',
     contact_info: 'admin@foundit.app / 555-010-0001',
     type: 'FOUND',
     title: 'Black JBL earbuds case',
@@ -108,7 +108,7 @@ export const MOCK_ITEMS = [
   {
     id: 7,
     user_id: 1,
-    full_name: 'Demo User',
+    full_name: 'Community Member',
     contact_info: 'demo@foundit.app / 555-010-0821',
     type: 'LOST',
     title: 'Canvas backpack, green, with laptop',
@@ -156,7 +156,7 @@ export const MOCK_ITEMS = [
   {
     id: 10,
     user_id: 1,
-    full_name: 'Demo User',
+    full_name: 'Community Member',
     contact_info: 'demo@foundit.app / 555-010-0821',
     type: 'FOUND',
     title: 'Gold-rimmed eyeglasses',

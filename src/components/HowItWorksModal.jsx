@@ -18,13 +18,13 @@ const STEPS = [
     number: '03',
     icon: MapPin,
     title: 'Open a report to follow up',
-    text: 'Select a report in the list or map to view its details, location, contact information, and any possible match in this demo.',
+    text: 'Select a report in the list or map to view its details, location, contact information, and any suggested matches.',
   },
   {
     number: '04',
     icon: CheckCircle2,
     title: 'Mark a report resolved',
-    text: 'The report owner or demo admin can mark an open report resolved after the item has been returned.',
+    text: 'The report owner or an administrator can mark an open report resolved after the item has been returned.',
   },
 ]
 
@@ -33,7 +33,7 @@ export default function HowItWorksModal({ onClose, onGoFinder, onReport }) {
     <Modal title="How FoundIt works" onClose={onClose} wide>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
         <p className="text-sm leading-relaxed text-ink-soft">
-          A quick guide to the community Lost &amp; Found prototype. Reports and sign-in are demo data stored in this browser.
+          A quick guide to reporting, finding, and resolving Lost &amp; Found notices.
         </p>
         <ol className="mt-4 grid gap-3 sm:grid-cols-2">
           {STEPS.map(({ number, icon: Icon, title, text }) => (
@@ -49,7 +49,7 @@ export default function HowItWorksModal({ onClose, onGoFinder, onReport }) {
         </ol>
         <div className="mt-4 flex items-start gap-2 border-l-2 border-accent bg-paper px-3 py-2.5 text-[12px] leading-relaxed text-ink-soft">
           <ShieldCheck size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-ink" />
-          Demo sign-in only: contact visibility is a frontend behavior, not real access control.
+          Pilot notice: sign-in and contact access are not production-secure. Avoid sharing sensitive information.
         </div>
       </div>
       <div className="mt-auto flex shrink-0 justify-end gap-2 border-t border-line bg-surface px-5 py-3">
