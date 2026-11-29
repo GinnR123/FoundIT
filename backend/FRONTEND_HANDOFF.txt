@@ -1,0 +1,295 @@
+================================================================================
+FOUNDIT — BACKEND, DATABASE & DATA WAREHOUSE HANDOFF (FOR MEMBER 2)
+================================================================================
+
+1. YOUR ROLE & PROJECT OVERVIEW
+- App Name: FoundIt (Community Lost & Found Platform)
+- Frontend Repo: https://github.com/GinnR123/frontend_foundit
+  * `main` branch: Frozen working UI demo (do not touch)
+  * `dev` branch: Where the frontend will connect to your backend later
+- Local Ports:
+  * Frontend runs on: http://localhost:5173
+  * Your Backend MUST run on: http://localhost:5000
+- What You Are Building (`foundit-backend` — new repo):
+  1. Node.js + Express REST API
+  2. MySQL operational database (`users` and `items`)
+  3. MySQL Data Warehouse (`dw_` tables) + runnable ETL script (`npm run etl`)
+  4. Basic unit tests (`npm test`)
+- What Happens After You Push:
+  Member 3 will pull your repo, add Google Gemini 2.5 Flash inside
+  `src/services/aiFinderService.js`, and wire the frontend on `dev`.
+
+--------------------------------------------------------------------------------
+2. STEP-BY-STEP: HOW TO BUILD THIS USING CLAUDE CODE
+Do NOT ask Claude Code to build the entire backend in one giant prompt.
+Work in 6 small steps, testing and committing to Git after each step:
+
+STEP 1 — Local Setup (Before Opening Claude Code)
+- Make sure Node.js, Git, and MySQL (e.g., XAMPP, MySQL Workbench, or MySQL Server)
+  are installed and MySQL is running.
+- Create a new folder named `foundit-backend`, open it in your terminal, and run:
+    git init
+    npm init -y
+- Save this `FRONTEND_HANDOFF.txt` file inside `foundit-backend/`.
+- Open Claude Code inside `foundit-backend/`.
+
+STEP 2 — Plan & Scaffold First (Prompt 1)
+Tell Claude Code:
+  "Read FRONTEND_HANDOFF.txt carefully. Do not write all the code yet.
+   First, install the needed packages (express, mysql2, cors, dotenv, bcrypt),
+   create the folder structure, .gitignore (ignoring node_modules and .env),
+   .env.example, and sql/schema.sql + sql/seed.sql. Stop and let me verify."
+- Check the created files, create your own local `.env` from `.env.example`,
+  and import `sql/schema.sql` and `sql/seed.sql` into MySQL to verify there are no SQL errors.
+- Run `git add . && git commit -m "chore: scaffold backend and sql schema"`.
+
+STEP 3 — Build Auth & Items API (Prompt 2)
+Tell Claude Code:
+  "Now build src/config/db.js, src/server.js, middleware, authService/authRoutes,
+   and itemService/itemRoutes following FRONTEND_HANDOFF.txt exactly. Keep all
+   14 item fields and use parameterized queries and bcrypt."
+- Start the server (`npm run dev`).
+- Test `GET http://localhost:5000/api/items` in your browser or Postman/Thunder Client.
+- Test register, login, creating an item, and resolving an item.
+- Commit to Git once everything works.
+
+STEP 4 — Build Matching & AI Search Fallback (Prompt 3)
+Tell Claude Code:
+  "Now build matchService.js (with both v1 and v2 matching), aiFinderService.js
+   (keyword + date fallback on OPEN items only), and their routes as specified
+   in FRONTEND_HANDOFF.txt."
+- Test `GET /api/items/1/matches?algo=v1`, `?algo=v2`, and `POST /api/ai/search`.
+- Commit to Git once working.
+
+STEP 5 — Build the Data Warehouse ETL & Insights API (Prompt 4)
+Tell Claude Code:
+  "Now build etlService.js (runnable via `npm run etl`) and analyticsService.js +
+   analyticsRoutes.js for GET /api/analytics/insights using the dw_ tables in
+   FRONTEND_HANDOFF.txt."
+- Run `npm run etl` in your terminal and check that it prints rows extracted,
+  rejected (if any), and loaded.
+- Open `http://localhost:5000/api/analytics/insights` and verify the JSON numbers
+  match what is in your database.
+- Commit to Git once working.
+
+STEP 6 — Add Tests, Write README & Push (Prompt 5)
+Tell Claude Code:
+  "Write at least 5 unit tests using Node's built-in `node --test` runner
+   (no extra test libraries) covering input validation, ETL data quality checks,
+   and matchService v1 vs v2. Also update README.md with exact setup steps."
+- Run `npm test` and confirm every test passes.
+- Double-check `git status` to make sure `.env` is NOT listed.
+- Push `foundit-backend` to GitHub and share the repo link with the team.
+
+--------------------------------------------------------------------------------
+3. ESSENTIAL VIBE-CODING RULES (BE CAREFUL ABOUT THESE)
+AI tools like Claude Code are fast, but they can silently break things if you
+don't keep an eye on them. Follow these rules:
+
+1) DO NOT CHANGE COLUMN NAMES OR JSON SHAPES
+   - Claude sometimes "improves" names (like changing `location_name` to `location`
+     or `contact_info` to `contact`). Do NOT allow this. The frontend already
+     expects the exact 14 column names listed in Section 5.
+
+2) KEEP THE STACK SIMPLE (STOP CLAUDE FROM OVER-ENGINEERING)
+   - Stick strictly to plain JavaScript, Node.js, Express, and `mysql2`.
+   - If Claude tries to add TypeScript, Prisma, Sequelize, Docker, Redis, or
+     extra frameworks, tell it NO. Simple code is much easier to adjust if our
+     teacher requests changes later.
+
+3) NEVER TRUST "IT WORKS" — ALWAYS TEST IT YOURSELF
+   - Claude can say "All endpoints are working" without actually running them.
+   - Actually start the server, run the SQL scripts, hit the endpoints yourself,
+     run `npm run etl`, and run `npm test`.
+
+4) FIX ERRORS BY SHOWING THE REAL ERROR MESSAGE
+   - If something crashes, copy and paste the EXACT terminal error message into
+     Claude instead of saying "it doesn't work."
+   - Tell Claude: "Inspect the error and fix only the root cause—do not rewrite
+     unrelated working files."
+
+5) PROTECT SECRETS & SECURITY (GRADED REQUIREMENT)
+   - NEVER commit `.env` or hardcode your MySQL password / API keys in code.
+   - NEVER store plaintext passwords—always verify `bcrypt.hash` and
+     `bcrypt.compare` are used in `authService.js`.
+   - NEVER build SQL strings with `${variable}`—always use `?` placeholders
+     with `mysql2` (parameterized queries) to prevent SQL injection.
+
+6) DO NOT LET CLAUDE FAKE FEATURES
+   - Make sure `/api/analytics/insights` actually queries the `dw_` tables
+     (not hardcoded fake numbers).
+   - Synthetic seed data in `sql/seed.sql` is totally fine and required for
+     testing—just label it clearly as synthetic sample data in comments and README.
+
+7) UNDERSTAND WHAT YOU PUSH (IMPORTANT FOR DEFENSE)
+   - Our individual technical defense is graded separately. You don't need to
+     memorize every line, but you MUST be able to explain:
+     * How a request moves from a route -> service -> MySQL -> JSON response
+     * How password hashing and parameterized queries work
+     * What your star schema (`dw_fact_` + `dw_dim_`) stores and what `npm run etl` does
+     * How `matchService` v2 improves on v1
+   - Anytime Claude writes something confusing, ask it:
+     "Explain this file to me in simple terms so I can defend it."
+
+8) USE GIT AS YOUR UNDO BUTTON
+   - Commit every time a step works. If Claude accidentally breaks something in
+     the next prompt, you can easily roll back instead of starting over.
+
+--------------------------------------------------------------------------------
+4. TECH STACK & MODULAR FOLDER STRUCTURE
+Keep all business logic inside `src/services/` so any future tweak from our
+teacher only requires editing one file:
+
+foundit-backend/
+├── .gitignore                # MUST include: node_modules/, .env
+├── .env.example              # PORT, DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, CLIENT_URL, GEMINI_API_KEY
+├── README.md                 # Setup, SQL import, `npm run etl`, `npm test`, demo accounts
+├── package.json              # Scripts: "start", "dev", "etl", "test"
+├── sql/
+│   ├── schema.sql            # Operational tables + dw_ warehouse tables
+│   └── seed.sql              # 30-50 realistic synthetic sample rows (clearly labeled synthetic)
+├── tests/
+│   └── backend.test.js       # 5+ unit tests using `node --test`
+└── src/
+    ├── server.js             # Express app, CORS (http://localhost:5173), JSON parser, error handler
+    ├── config/
+    │   └── db.js             # mysql2/promise connection pool
+    ├── middleware/
+    │   ├── validate.js       # Server-side input validation
+    │   └── errorHandler.js   # Centralized JSON errors: { error: "message" }
+    ├── routes/
+    │   ├── authRoutes.js
+    │   ├── itemRoutes.js
+    │   ├── analyticsRoutes.js
+    │   └── aiRoutes.js
+    └── services/
+        ├── authService.js      # bcrypt password hashing + login verification
+        ├── itemService.js      # Operational CRUD + resolve logic
+        ├── matchService.js     # Possible Match v1 (baseline) vs v2 (improved)
+        ├── etlService.js       # Extract, validate, transform & load into dw_ tables
+        ├── analyticsService.js # Warehouse queries for Insights dashboard
+        └── aiFinderService.js  # Keyword/date fallback now; Member 3 adds Gemini here
+
+--------------------------------------------------------------------------------
+5. OPERATIONAL MYSQL SCHEMA (DATABASE: `foundit_db`)
+Use parameterized queries (`?` placeholders via `mysql2`) everywhere.
+
+Table 1: `users`
+- id INT AUTO_INCREMENT PRIMARY KEY
+- full_name VARCHAR(100) NOT NULL
+- email VARCHAR(150) NOT NULL UNIQUE
+- password_hash VARCHAR(255) NOT NULL   -- Hashed with bcrypt; NEVER plaintext
+- role ENUM('USER', 'ADMIN') DEFAULT 'USER'
+- created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+Table 2: `items` (EXACT 14 COLUMNS REQUIRED BY FRONTEND `src/services/api.js`)
+- id INT AUTO_INCREMENT PRIMARY KEY
+- user_id INT NULL
+- full_name VARCHAR(100) DEFAULT 'Community Member'
+- contact_info VARCHAR(150) NOT NULL
+- type ENUM('LOST', 'FOUND') NOT NULL
+- title VARCHAR(200) NOT NULL
+- description TEXT NOT NULL
+- category VARCHAR(50) NOT NULL         -- Wallet / Bag, ID / Document, Gadget, Keys, Pet, Other
+- location_name VARCHAR(150) NOT NULL
+- latitude DOUBLE NULL                  -- MUST be DOUBLE NULL (returns JS number or null)
+- longitude DOUBLE NULL                 -- MUST be DOUBLE NULL (returns JS number or null)
+- status ENUM('OPEN', 'RESOLVED') DEFAULT 'OPEN'
+- matched_item_id INT NULL
+- created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+--------------------------------------------------------------------------------
+6. DATA WAREHOUSE & ETL (ADVANCED DATABASE SYSTEMS REQUIREMENT)
+Keep the warehouse in the same `foundit_db` database using `dw_` table prefixes:
+
+Dimension Tables:
+- `dw_dim_date` (date_key INT PRIMARY KEY, full_date DATE UNIQUE, day_of_week VARCHAR(15), week_number INT, month_name VARCHAR(15))
+- `dw_dim_category` (category_key INT AUTO_INCREMENT PRIMARY KEY, category_name VARCHAR(50) UNIQUE)
+- `dw_dim_location` (location_key INT AUTO_INCREMENT PRIMARY KEY, location_name VARCHAR(150) UNIQUE, zone_group VARCHAR(100))
+
+Fact Table:
+- `dw_fact_item_reports`
+  * fact_id INT AUTO_INCREMENT PRIMARY KEY
+  * source_item_id INT UNIQUE
+  * date_key INT (FK -> dw_dim_date)
+  * category_key INT (FK -> dw_dim_category)
+  * location_key INT (FK -> dw_dim_location)
+  * item_type ENUM('LOST', 'FOUND')
+  * report_count INT DEFAULT 1
+  * is_resolved TINYINT(1) DEFAULT 0
+  * hours_to_resolve DECIMAL(10,2) NULL
+  * has_match TINYINT(1) DEFAULT 0
+
+Executable ETL (`npm run etl` -> runs `src/services/etlService.js`):
+1. Extract rows from operational `items`.
+2. Data Quality Validation: Skip and log bad rows (missing `title`/`category`/`location_name`
+   or invalid dates); trim extra spaces and standardize location text casing.
+3. Transform: Compute `day_of_week`, `week_number`, `month_name`, `is_resolved`, `has_match`.
+4. Load: Upsert into `dw_dim_*` and `dw_fact_item_reports`, then print a clear
+   console summary (rows extracted, skipped/rejected, loaded).
+
+--------------------------------------------------------------------------------
+7. REQUIRED REST API ENDPOINTS & JSON SHAPES
+
+1) POST /api/auth/register
+   - Body: { full_name, email, password }
+   - Action: Validate inputs, hash password with `bcrypt`, insert into `users`.
+   - Response (201): { id, full_name, email, role }
+
+2) POST /api/auth/login
+   - Body: { email, password }
+   - Action: Verify password with `bcrypt.compare`.
+   - Response (200): { id, full_name, email, role }
+
+3) GET /api/items
+   - Response (200): Array of all items ordered by `created_at DESC` (all 14 fields).
+
+4) POST /api/items
+   - Body: { type, title, description, category, location_name, contact_info, latitude?, longitude?, user_id?, full_name? }
+   - Validation: Return 400 `{ error: "..." }` if any required field is missing.
+   - Response (201): Newly created 14-field item object.
+
+5) PATCH /api/items/:id/resolve
+   - Action: Set `status = 'RESOLVED'` for `:id` (return 404 if not found).
+   - Response (200): Updated 14-field item object.
+
+6) GET /api/items/:id/matches?algo=v2
+   - Purpose: Powers `Possible Match #id` badges AND provides ADS algorithm comparison.
+   - In `matchService.js`, implement two versions:
+     * `v1` (baseline): Exact category match on opposite-type `OPEN` items (`LOST` <-> `FOUND`).
+     * `v2` (default): Tokenized keyword overlap (title + description) + same category
+       + location similarity + recent date proximity, ranked by score.
+   - Response (200): Array of matching 14-field item objects, each with an added
+     `match_reason` string and `match_score` number.
+
+7) GET /api/analytics/insights
+   - Purpose: Queries `dw_` tables for the upcoming `Insights` tab on `dev`.
+   - Response (200):
+     {
+       totals: { total_reports, open_count, resolved_count, recovery_rate_percent },
+       by_category: [{ category_name, lost_count, found_count }],
+       top_locations: [{ location_name, report_count }],
+       by_day_of_week: [{ day_of_week, report_count }]
+     }
+
+8) POST /api/ai/search
+   - Purpose: Powers the dedicated `Finder` page.
+   - Body: { query: string, dateRange?: { startDate?: string, endDate?: string } }
+   - Rule: Query ONLY unclaimed items (`WHERE status = 'OPEN'`).
+   - Your Fallback (`aiFinderService.js`): Filter `OPEN` items by `dateRange`
+     (against `created_at`) and keyword tokens from `query`, returning:
+     { item_ids: number[], summary: string }
+   - Note: Member 3 will replace the inside of `aiFinderService.js` with Google
+     Gemini 2.5 Flash while keeping this exact request/response shape.
+
+--------------------------------------------------------------------------------
+8. FINAL CHECKLIST BEFORE PUSHING TO GITHUB
+[ ] Server starts cleanly on http://localhost:5000 with no errors
+[ ] `sql/schema.sql` and `sql/seed.sql` (30–50 labeled synthetic items) run cleanly
+[ ] `npm run etl` runs cleanly and populates all `dw_` tables
+[ ] All 8 endpoints tested and return the exact JSON shapes above
+[ ] `npm test` runs and passes at least 5 unit tests
+[ ] Passwords use `bcrypt` and all SQL queries use `?` placeholders
+[ ] `.env` is ignored by `.gitignore` and `.env.example` is included
+[ ] `README.md` explains how anyone on the team can set up and run the backend
+================================================================================
