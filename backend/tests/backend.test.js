@@ -1,8 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { scoreMatches } = require('../src/services/matchService');
-const { deterministicKeywordSearch } = require('../src/services/aiFinderService');
+const { searchOpenItems, deterministicKeywordSearch } = require('../src/services/aiFinderService');
 const { validate } = require('../src/middleware/validate');
+const db = require('../src/config/db');
 
 // 1. matchService tests (v1 vs v2 scoring & scoreBreakdown)
 test('matchService v1: exact category match', () => {
@@ -113,4 +114,106 @@ test('validate middleware passes when all required fields present', () => {
 
   middleware(req, res, next);
   assert.strictEqual(nextCalled, true);
+});
+
+// 4. aiFinderService Gemini integration tests (mocked DB & mocked Gemini client)
+test('aiFinderService Gemini: validates returned IDs against OPEN items and filters hallucinations', async (t) => {
+  const sampleOpenItems = [
+    { id: 10, type: 'FOUND', title: 'Silver hydroflask', description: 'Insulated water bottle', category: 'Bottle / Tumbler', location_name: 'Gym', created_at: '2026-10-08 10:00:00' },
+    { id: 22, type: 'LOST', title: 'AirPods Pro case', description: 'White wireless earbuds', category: 'Gadget', location_name: 'Library', created_at: '2026-10-09 11:00:00' }
+  ];
+
+  let capturedSql = '';
+  let capturedParams = [];
+  t.mock.method(db, 'query', async (sql, params) => {
+    capturedSql = sql;
+    capturedParams = params;
+    return [sampleOpenItems];
+  });
+
+  const mockAiClient = {
+    models: {
+      generateContent: async () => ({
+        text: JSON.stringify({
+          item_ids: [22, 999, 10, 22, -5],
+          summary: 'Found your wireless earphones and a water bottle.'
+        })
+      })
+    }
+  };
+
+  const result = await searchOpenItems(
+    'lost my wireless earphones',
+    { startDate: '2026-10-01', endDate: '2026-10-15' },
+    { aiClient: mockAiClient }
+  );
+
+  assert.ok(capturedSql.includes('status = "OPEN"'));
+  assert.deepStrictEqual(capturedParams, ['2026-10-01', '2026-10-15 23:59:59']);
+  assert.deepStrictEqual(result, {
+    item_ids: [22, 10],
+    summary: 'Found your wireless earphones and a water bottle.'
+  });
+});
+
+test('aiFinderService Gemini: falls back to deterministic keyword search when API key is missing', async (t) => {
+  const sampleOpenItems = [
+    { id: 1, title: 'Black leather wallet', description: 'Bifold', category: 'Wallet / Bag', location_name: 'Main Library' },
+    { id: 2, title: 'Brass house keys', description: 'Keychain', category: 'Keys', location_name: 'Cafeteria' }
+  ];
+
+  t.mock.method(db, 'query', async () => [sampleOpenItems]);
+
+  const originalKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+
+  try {
+    const result = await searchOpenItems('wallet');
+    assert.deepStrictEqual(result.item_ids, [1]);
+    assert.ok(result.summary.includes('1 open item(s)'));
+  } finally {
+    if (originalKey !== undefined) {
+      process.env.GEMINI_API_KEY = originalKey;
+    }
+  }
+});
+
+test('aiFinderService Gemini: falls back when Gemini throws rate-limit or network error', async (t) => {
+  const sampleOpenItems = [
+    { id: 5, title: 'Blue umbrella', description: 'Foldable umbrella', category: 'Accessory', location_name: 'Gate 2' }
+  ];
+
+  t.mock.method(db, 'query', async () => [sampleOpenItems]);
+
+  const failingAiClient = {
+    models: {
+      generateContent: async () => {
+        throw new Error('429 RESOURCE_EXHAUSTED: Rate limit exceeded');
+      }
+    }
+  };
+
+  const result = await searchOpenItems('umbrella', {}, { aiClient: failingAiClient });
+  assert.deepStrictEqual(result.item_ids, [5]);
+  assert.ok(result.summary.includes("matching 'umbrella'"));
+});
+
+test('aiFinderService Gemini: falls back when Gemini returns invalid JSON', async (t) => {
+  const sampleOpenItems = [
+    { id: 7, title: 'Casio scientific calculator', description: 'Grey calculator', category: 'Electronics', location_name: 'Room 302' }
+  ];
+
+  t.mock.method(db, 'query', async () => [sampleOpenItems]);
+
+  const malformedAiClient = {
+    models: {
+      generateContent: async () => ({
+        text: 'Sorry, I cannot process that request right now.'
+      })
+    }
+  };
+
+  const result = await searchOpenItems('calculator', {}, { aiClient: malformedAiClient });
+  assert.deepStrictEqual(result.item_ids, [7]);
+  assert.ok(result.summary.includes("matching 'calculator'"));
 });
