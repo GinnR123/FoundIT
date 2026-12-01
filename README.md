@@ -65,6 +65,3 @@ Item API responses use these exact 14 snake_case fields: `id`, `user_id`, `full_
 - Finder currently uses the deterministic backend keyword fallback. Gemini integration and evaluation are assigned to Member 3.
 - Nominatim geocoding is user-triggered from the browser and sends the entered location text to OpenStreetMap.
 
-## Member 3 Handoff
-
-See [MEMBER3_HANDOFF.md](MEMBER3_HANDOFF.md) for the current routes and contracts, exact local setup, Gemini integration plan, evaluation and load-test plan. The current backend test suite contains 5 tests. Root `npm run lint` checks the frontend only; backend files are globally ignored. Run `npm run build` from the root and `npm test` from `backend/` for the build and backend test checks.
