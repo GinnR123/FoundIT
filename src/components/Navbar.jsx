@@ -3,18 +3,25 @@ import { LogIn, LogOut, Plus, ShieldCheck } from 'lucide-react'
 export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenReport, onOpenGuide, onLogout }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-        <div className="flex items-center gap-2">
-          <span className="font-heading text-lg font-semibold tracking-tight text-ink">FoundIt</span>
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <svg viewBox="0 0 32 32" className="h-7 w-7 text-accent" fill="none" aria-hidden="true">
+            <path d="M16 2.75 27.25 8.9v9.2L16 25.25 4.75 18.1V8.9L16 2.75Z" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M11 20V11h8M11 15h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+            <circle cx="22.5" cy="21.5" r="3.25" fill="#1c1c1e" stroke="currentColor" strokeWidth="1.5" />
+            <path d="m25 24 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <span className="font-heading text-xl font-semibold tracking-tight text-ink">FoundIt</span>
           <span className="hidden text-[13px] text-ink-soft sm:inline">Community Lost &amp; Found</span>
         </div>
 
-        <nav className="ml-4 flex gap-1" aria-label="Main">
+        <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong md:block" />
+        <nav className="flex gap-1" aria-label="Main">
           <button
             type="button"
             onClick={() => onNavigate('feed')}
             aria-current={view === 'feed' ? 'page' : undefined}
-            className={`-mb-px h-14 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            className={`-mb-px h-16 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
               view === 'feed' ? 'border-accent text-ink' : 'border-transparent text-ink-soft hover:text-ink'
             }`}
           >
@@ -24,7 +31,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
             type="button"
             onClick={() => onNavigate('finder')}
             aria-current={view === 'finder' ? 'page' : undefined}
-            className={`-mb-px h-14 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            className={`-mb-px h-16 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
               view === 'finder' ? 'border-accent text-ink' : 'border-transparent text-ink-soft hover:text-ink'
             }`}
           >
@@ -34,7 +41,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
             type="button"
             onClick={() => onNavigate('insights')}
             aria-current={view === 'insights' ? 'page' : undefined}
-            className={`-mb-px h-14 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            className={`-mb-px h-16 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
               view === 'insights' ? 'border-accent text-ink' : 'border-transparent text-ink-soft hover:text-ink'
             }`}
           >

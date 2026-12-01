@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Maximize2, Minimize2 } from 'lucide-react'
 import Navbar from './components/Navbar'
 import FilterBar from './components/FilterBar'
 import ItemFeed from './components/ItemFeed'
@@ -24,12 +25,27 @@ export default function App() {
   const [openModal, setOpenModal] = useState(null) // 'auth' | 'report' | null
   const [view, setView] = useState('feed') // 'feed' | 'finder' | 'insights'
   const [loadError, setLoadError] = useState(null)
+  const [mapExpanded, setMapExpanded] = useState(false)
 
   useEffect(() => {
     getItems()
       .then(setItems)
       .catch(() => setLoadError('Could not load reports. Refresh the page to try again.'))
   }, [])
+
+  useEffect(() => {
+    if (!mapExpanded) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMapExpanded(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [mapExpanded])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -97,7 +113,7 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
         {view === 'finder' ? (
           <Finder items={items} onSelectItem={handleSelectItem} />
         ) : view === 'insights' ? (
@@ -114,7 +130,7 @@ export default function App() {
           </p>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,60fr)_minmax(0,40fr)]">
           <div className="flex flex-col gap-3">
             <FilterBar
               query={query}
@@ -148,17 +164,55 @@ export default function App() {
             />
           </div>
 
-          <div className="lg:sticky lg:top-[72px] lg:h-[calc(100vh-88px)]">
-            <div className="relative h-72 overflow-hidden rounded-lg border border-line lg:h-full">
+          <div className={mapExpanded
+            ? 'fixed inset-3 z-[60] flex flex-col rounded-xl border border-line-strong bg-paper p-3 shadow-2xl sm:inset-6 sm:p-4'
+            : 'lg:sticky lg:top-[76px] lg:h-[calc(100vh-96px)]'}
+            role={mapExpanded ? 'dialog' : undefined}
+            aria-modal={mapExpanded ? 'true' : undefined}
+            aria-label={mapExpanded ? 'Expanded reports map' : undefined}
+          >
+            {mapExpanded && (
+              <div className="flex shrink-0 items-center justify-between border-b border-line px-1 pb-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Map view</p>
+                  <h2 className="mt-0.5 text-base font-medium text-ink">Reports by location</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMapExpanded(false)}
+                  aria-label="Close expanded map"
+                  className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Minimize2 size={15} aria-hidden="true" />
+                  Close map
+                </button>
+              </div>
+            )}
+            <div className={`relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line ${mapExpanded ? 'mt-3' : 'h-72 lg:h-full'}`}>
               <ItemMap
                 items={filtered}
                 focusItemId={focusItemId}
                 onFocusHandled={clearFocus}
-                onSelectItem={(id) => setSelectedItemId(id)}
+                onSelectItem={(id) => {
+                  setMapExpanded(false)
+                  setSelectedItemId(id)
+                }}
+                expanded={mapExpanded}
               />
               <div className="pointer-events-none absolute bottom-3 left-3 border border-line bg-surface/95 px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-ink-soft">
                 Map view · Select a report to focus location
               </div>
+              {!mapExpanded && (
+                <button
+                  type="button"
+                  onClick={() => setMapExpanded(true)}
+                  aria-label="Expand map"
+                  title="Expand map"
+                  className="absolute right-3 top-3 z-[500] inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface/95 text-ink shadow-sm hover:border-line-strong hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Maximize2 size={16} aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -167,7 +221,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-line bg-surface py-3">
-        <div className="mx-auto max-w-6xl px-4 text-[11px] text-ink-soft">
+        <div className="mx-auto max-w-7xl px-4 text-[11px] text-ink-soft sm:px-6">
           FoundIt Lost &amp; Found · Sign-in and contact access are limited in this pilot.
           {' '}Map data &copy; OpenStreetMap contributors.
         </div>

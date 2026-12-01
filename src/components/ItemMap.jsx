@@ -31,7 +31,7 @@ function buildPopup(item, onSelect) {
   return el
 }
 
-export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectItem }) {
+export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectItem, expanded = false }) {
   const { containerRef, mapRef, invalidateSize } = useLeafletMap({})
   const markersRef = useRef(new Map())
   const onSelectRef = useRef(onSelectItem)
@@ -86,6 +86,10 @@ export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectIt
   useEffect(() => {
     invalidateSize()
   }, [invalidateSize])
+
+  useEffect(() => {
+    if (expanded) invalidateSize()
+  }, [expanded, invalidateSize])
 
   return <div ref={containerRef} className="h-full w-full" aria-label="Map of reported items" />
 }

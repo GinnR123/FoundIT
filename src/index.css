@@ -22,6 +22,10 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   body {
     margin: 0;
     background: #000000;
@@ -39,6 +43,40 @@
     font-family: inherit;
     cursor: pointer;
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease,
+      opacity 140ms ease;
+  }
+
+  ::selection {
+    color: #000000;
+    background: #c9b99a;
+  }
+}
+
+* {
+  scrollbar-color: #48484a #111111;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #111111;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid #111111;
+  border-radius: 8px;
+  background: #48484a;
 }
 
 .leaflet-control-zoom a,
@@ -51,6 +89,10 @@
 
 .leaflet-container {
   background: #111111 !important;
+}
+
+.leaflet-tile {
+  filter: grayscale(78%) saturate(35%) brightness(0.82) contrast(0.94);
 }
 
 .leaflet-control-zoom a {
@@ -69,4 +111,15 @@
 
 .leaflet-control-attribution a {
   color: #c9b99a !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
