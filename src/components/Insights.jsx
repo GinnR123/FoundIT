@@ -56,7 +56,9 @@ export default function Insights() {
     )
   }
 
-  if (!data) return null
+  if (!data) {
+    return <p className="mx-auto w-full max-w-3xl text-sm text-ink-soft">No analytics are available yet. Refresh the warehouse and try again.</p>
+  }
 
   const { totals, by_category, top_locations, by_day_of_week } = data
   const total = totals?.total_reports ?? 0
@@ -69,7 +71,7 @@ export default function Insights() {
       <div className="mb-6 border-b border-line-strong pb-3">
         <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Community analytics</p>
         <h1 className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-[30px]">Insights</h1>
-        <p className="mt-2 text-sm text-ink-soft">Aggregated metrics from the data warehouse (refreshed by ETL).</p>
+        <p className="mt-2 text-sm text-ink-soft">Aggregated metrics from the data warehouse. Run the backend ETL job to refresh these figures; this page does not show an exact refresh time.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -78,6 +80,10 @@ export default function Insights() {
         <StatCard icon={MapPin} label="Open Items" value={open} />
         <StatCard icon={Calendar} label="Resolved" value={resolved} />
       </div>
+
+      <p className="mt-4 rounded-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink-soft">
+        <strong className="font-medium text-ink">How to read these figures:</strong> OPEN reports are still active. RESOLVED reports have been marked resolved in the system; this status does not separately track whether an item was recovered or claimed. Recovery rate is the percentage of reports marked resolved out of all reports in the warehouse.
+      </p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <Card title="By Category" subtitle="Lost vs Found counts">

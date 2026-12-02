@@ -123,3 +123,9 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+@media (max-width: 767px) {
+  .leaflet-container {
+    touch-action: pan-x pan-y;
+  }
+}

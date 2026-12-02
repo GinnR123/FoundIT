@@ -120,9 +120,19 @@ export default function App() {
           <Insights />
         ) : (
         <>
-        <div className="mb-5 border-b border-line-strong pb-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Community notices</p>
-          <h1 className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-[32px]">Lost &amp; Found</h1>
+        <div className="mb-5 flex flex-col gap-3 border-b border-line-strong pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Community notices</p>
+            <h1 className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-[32px]">Lost &amp; Found</h1>
+            <p className="mt-2 max-w-2xl text-sm text-ink-soft">Browse recent lost and found reports, or search for an item you’re trying to locate.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setView('finder')}
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Search reports
+          </button>
         </div>
         {loadError && (
           <p className="mb-3 rounded-md border border-lost bg-lost-bg px-3 py-2 text-[13px] text-lost" role="alert">

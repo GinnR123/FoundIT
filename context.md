@@ -1,0 +1,147 @@
+﻿# FoundIt Project Context
+
+Reviewed: 2026-12-02
+
+This document describes the implementation present in this repository at review time. Dependencies and generated build output are excluded. Never put credentials or secrets here.
+
+## 1. Project overview
+
+FoundIt is a community Lost & Found application. This repository contains a React/Vite frontend at the root and a Node/Express API backed by MySQL in backend/. People can browse and filter lost/found reports, search open items, create reports, view locations and possible matches, sign in, mark reports resolved, and view warehouse-based Insights.
+
+## 2. Technology stack
+
+- Frontend: React 19, Vite 8, JavaScript ES modules, Tailwind CSS 4, Lucide React, Leaflet 1.9, OpenStreetMap tiles.
+- Backend: Node.js CommonJS, Express 5, mysql2/promise, dotenv, cors, bcrypt, @google/genai.
+- Database: MySQL operational tables and a small star-schema warehouse in foundit_db.
+- Tests: Node built-in test runner and assert.
+- External services: Gemini for semantic Finder search when configured; OpenStreetMap tiles and Nominatim geocoding.
+- Root scripts: dev, build, lint, preview. Backend scripts: start, dev, etl, test.
+
+## 3. Project structure
+
+- README.md: main setup, integration notes, API contract, limitations.
+- CLAUDE.md: current engineering guide for this full-stack checkout, source styling, contracts, limitations, and verification workflow.
+- package.json, package-lock.json: frontend dependencies and scripts.
+- vite.config.js, eslint.config.js, index.html: Vite, lint, and browser entry.
+- public/: favicon and icon assets.
+- src/main.jsx, src/App.jsx, src/index.css: React entry, application state/layout, global styles.
+- src/services/api.js: API client, session handling, localStorage fallback, Finder fallback, geocoding.
+- src/data/mockItems.js: browser demo users and report examples.
+- src/hooks/useLeafletMap.js: shared Leaflet map setup and cleanup.
+- src/components/: Navbar, filters, feed/cards, map, report/detail/auth modals, Finder, Insights, guide, shared Modal.
+- src/assets/: starter assets and hero.png.
+- backend/src/server.js: Express app, CORS, route mounting.
+- backend/src/config/db.js: MySQL connection pool.
+- backend/src/routes/: authRoutes.js, itemRoutes.js, matchRoutes.js, aiRoutes.js, analyticsRoutes.js.
+- backend/src/middleware/: required-field validation and JSON error handler.
+- backend/src/services/: authentication, item, matching, Finder, ETL, analytics.
+- backend/sql/schema.sql, seed.sql: operational/warehouse schema and synthetic sample data.
+- backend/tests/backend.test.js: unit tests.
+- backend/tests/evaluateSearch.js and search_evaluation_report.md: search quality evaluation tool and historical output.
+- backend/tests/loadTest.js and load_test_report.md: API load tool and historical output.
+- backend/README.md and FRONTEND_HANDOFF.txt: setup and historical handoff.
+- backend/.env.example: backend environment variable names. A local backend/.env exists; its values were not inspected or copied.
+
+## 4. System architecture
+
+The browser loads items from GET /api/items into App state. The API client attaches an Authorization Bearer value from the local browser session, but the backend does not validate it. Report creation, login/registration, resolve, and Finder call their corresponding routes. Express routes call service modules, which use parameterized mysql2 queries. Errors flow to centralized middleware.
+
+When a browser API request fails at the network level, api.js uses demo/localStorage behavior for several operations. HTTP errors are surfaced rather than turned into mock successes. Insights calls the API directly and has no localStorage fallback. Leaflet places markers only where latitude and longitude exist. A user can manually pin a location, use browser geolocation, or explicitly search Nominatim.
+
+The ETL copies and standardizes operational reports into dw\_ tables. Insights reads those warehouse tables; new or changed reports are not reflected in metrics until ETL runs again.
+
+## 5. Existing features and implementation status
+
+Implemented:
+
+- Lost & Found feed with text search, Lost/Found tabs, category filters, empty states, and expandable map.
+- Report details, contact display for signed-in browser sessions, and possible-match display for reports with matched_item_id.
+- Report creation with required-field checks, optional map pin, browser geolocation, and user-triggered Nominatim lookup.
+- Login and registration using the API, with browser mock behavior when the backend is unreachable.
+- Finder page with prompt chips, date filters, and relevance-ranked open items.
+- Gemini semantic Finder search in backend/src/services/aiFinderService.js. It validates returned IDs against open database rows and falls back to deterministic keyword search when no API key is configured or Gemini errors, times out, or returns invalid data. Optional runtime variables GEMINI_MODEL and GEMINI_TIMEOUT_MS are supported.
+- Matching v1 exact-category baseline and v2 weighted category, Jaccard keyword overlap, location/distance, and date proximity.
+- Insights totals, recovery rate, category counts, top five locations, and weekday counts.
+- Repeatable/upserting ETL with extracted, rejected, and loaded counts.
+- Backend unit tests covering matching, validation middleware, and Finder Gemini/fallback behavior.
+
+Partial limitations:
+
+- Password verification and bcrypt hashing exist, but there is no signed token/session verification middleware. The frontend Bearer value is a user ID. The backend does not enforce owner/admin permission on resolve; the check is only in the UI.
+- GET /api/items returns contact_info publicly. The UI hides it on feed cards but shows it to any signed-in client; this is not an API privacy control.
+- The detail modal requests suggestions only when matched_item_id is already non-null. Open reports without a prefilled match do not automatically show dynamic matches there.
+- UI sample account addresses demo@foundit.app and admin@foundit.app do not match the MySQL seed addresses alex@example.com, bea@example.com, carlo@example.com, and admin@example.com. Browser mock users do use the UI sample addresses.
+- Offline fallback is partial: getItems returns static mock data when the backend is unreachable, while mutations use localStorage. Insights still requires the API.
+- ETL assigns the constant Main Campus zone_group to every location.
+- Server validation checks required fields, but does not comprehensively validate types, formats, coordinates, or authorization.
+- Root README's XAMPP instructions use MySQL port 3307, while backend/.env.example defaults DB_PORT to 3306. Configure the actual local port.
+
+## 6. Database structure
+
+Operational tables in backend/sql/schema.sql:
+
+- users: id primary key, full_name, unique email, password_hash, role USER/ADMIN, created_at.
+- items: the 14-field API contract: id, user_id, full_name, contact_info, type (LOST/FOUND), title, description, category, location_name, latitude, longitude, status (OPEN/RESOLVED), matched_item_id, created_at. user_id references users.id and becomes NULL if that user is deleted. Indexes support status/date and type/status queries. matched_item_id is nullable and has no declared foreign key.
+
+Warehouse tables:
+
+- dw_dim_date: date_key (YYYYMMDD), full_date, day_of_week, week_number, month_name.
+- dw_dim_category: category_key, unique category_name.
+- dw_dim_location: location_key, unique location_name, zone_group.
+- dw_fact_item_reports: fact_id, unique source_item_id, dimension keys, item_type, report_count, is_resolved, hours_to_resolve, has_match. Dimension keys reference warehouse dimensions.
+
+backend/sql/seed.sql labels the data synthetic. It inserts four users and 32 reports: four resolved linked pairs plus open candidate reports. Browser mock data is separate and smaller.
+
+## 7. API documentation
+
+All paths below are under /api. Routes and services define the precise response objects.
+
+- POST /auth/register: body full_name, email, password. Returns public user fields id, full_name, email, role (201).
+- POST /auth/login: body email, password. Returns the same public user fields (200).
+- GET /items: item rows newest first using the 14-field contract.
+- POST /items: requires type, title, description, category, location_name, contact_info; optional coordinates, user_id, and full_name. Returns inserted item (201).
+- PATCH /items/:id/resolve: changes status to RESOLVED and returns the item. No server-side caller authorization.
+- GET /items/:id/matches?algo=v1|v2: defaults to v2; returns opposite-type OPEN candidate rows with match_score, match_reason, scoreBreakdown. v1 uses 1.0 for exact category; v2 scores 0-100.
+- POST /ai/search: body query and optional dateRange.startDate/endDate. Returns { item_ids: number[], summary: string }; only OPEN items are considered.
+- GET /analytics/insights: totals (total_reports, open_count, resolved_count, recovery_rate_percent), by_category, top_locations, by_day_of_week.
+
+Errors are JSON with an error field. Server errors are logged and returned as a generic internal error.
+
+## 8. Authentication and security
+
+Passwords are hashed with bcrypt (10 rounds) and checked with bcrypt.compare. Variable SQL values use placeholders. CORS defaults to the configured client origin, normally localhost:5173. Server errors avoid exposing internal exception details.
+
+This is a pilot/demo security posture: there is no signed access token, server session, or server authorization; public item listing includes contact_info; the browser stores the demo session in localStorage. Do not treat UI checks or the Bearer user ID as security controls. Use synthetic data only.
+
+## 9. Environment and setup
+
+Install Node.js/npm and MySQL. Install dependencies from both the repository root and backend using npm install. Copy backend/.env.example to backend/.env and configure:
+
+- PORT: API port, normally 5000.
+- DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME: MySQL connection settings; code defaults to localhost:3306, root, blank password, foundit_db.
+- CLIENT_URL: allowed browser origin, normally http://localhost:5173.
+- GEMINI_API_KEY: optional, enables Gemini semantic Finder search; keyword fallback works without it.
+- GEMINI_MODEL and GEMINI_TIMEOUT_MS: optional service overrides not listed in .env.example.
+
+Import backend/sql/schema.sql, then backend/sql/seed.sql. From backend run npm run etl. Start the API from backend with npm run dev and start Vite from the root with npm run dev. The frontend API origin is hardcoded as http://localhost:5000/api in src/services/api.js and src/components/Insights.jsx. VITE_API_BASE_URL is not read by the current code, so production configuration in .env.production does not redirect these requests. No root environment files were present in this checkout during review. Restart Vite after changing Vite environment values. Note that the current frontend does not read VITE_API_BASE_URL. See README.md for the documented hosted build/preview path.
+
+## 10. Current development status
+
+At review, this checkout was on branch main at commit a445b7a (Delete backend/FRONTEND_HANDOFF.txt). Git status showed context.md as untracked before this update; no other tracked modifications were reported. This context document was already present as an untracked file and is being updated in place. The backend frontend handoff file is absent from this checkout.
+
+Historical backend/tests reports record a search evaluation on 24 open rows and 18 queries, reporting 100% Gemini mean precision/recall/F1 on that dataset. A recorded API load report shows zero errors in its light/moderate/stress run; its harness disabled Gemini calls to isolate Express/MySQL. These are prior measurements, not guarantees. No tests, build, database connection, or live API check was performed for this review.
+
+## 11. Design and UI guidelines
+
+Current CSS uses a dark charcoal/black interface, warm beige accents, muted gray text, thin borders, amber LOST and green FOUND status colors, and Work Sans with system fallbacks. Tailwind tokens are in src/index.css. Layout uses a sticky navigation, centered content, responsive feed/map split, compact headings, cards, and modals. Reduced-motion preferences are respected. Map tiles are styled grayscale/dark; missing coordinates are not fabricated.
+
+CLAUDE.md now reflects the current source styling and project structure. Follow the source design tokens unless intentionally redesigning.
+
+## 12. Recent frontend and documentation updates
+
+- The existing Lost & Found view includes a short welcome description and a Search reports action that opens Finder. There is no separate Home page or tab.
+- The navbar wraps its navigation onto a dedicated row at narrow widths to prevent clipping. Check the header around 360px to 768px as well as desktop widths.
+- Shared dialogs use a high stacking layer above Leaflet maps and controls. They fit within short mobile viewports and retain scrollable content and visible actions.
+- Mobile filter and Finder controls have larger touch targets. The Insights view explains OPEN and RESOLVED, the recovery-rate calculation, and ETL refresh behavior; it does not claim an exact refresh time.
+- `PROJECT_UPDATES.md` is the chronological record of project changes made during Codex work. Update it alongside `context.md` and other project files when changes are made.
+

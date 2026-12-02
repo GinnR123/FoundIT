@@ -3,7 +3,7 @@ import { LogIn, LogOut, Plus, ShieldCheck } from 'lucide-react'
 export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenReport, onOpenGuide, onLogout }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
         <div className="flex shrink-0 items-center gap-2.5">
           <svg viewBox="0 0 32 32" className="h-7 w-7 text-accent" fill="none" aria-hidden="true">
             <path d="M16 2.75 27.25 8.9v9.2L16 25.25 4.75 18.1V8.9L16 2.75Z" stroke="currentColor" strokeWidth="1.5" />
@@ -16,12 +16,12 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
         </div>
 
         <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong md:block" />
-        <nav className="flex gap-1" aria-label="Main">
+        <nav className="order-3 flex w-full flex-none justify-center gap-1 sm:order-none sm:w-auto sm:flex-1 sm:justify-center sm:gap-1" aria-label="Main">
           <button
             type="button"
             onClick={() => onNavigate('feed')}
             aria-current={view === 'feed' ? 'page' : undefined}
-            className={`-mb-px h-16 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-16 sm:px-3 sm:text-sm ${
               view === 'feed' ? 'border-accent text-ink' : 'border-transparent text-ink-soft hover:text-ink'
             }`}
           >
@@ -31,7 +31,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
             type="button"
             onClick={() => onNavigate('finder')}
             aria-current={view === 'finder' ? 'page' : undefined}
-            className={`-mb-px h-16 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-16 sm:px-3 sm:text-sm ${
               view === 'finder' ? 'border-accent text-ink' : 'border-transparent text-ink-soft hover:text-ink'
             }`}
           >
@@ -41,7 +41,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
             type="button"
             onClick={() => onNavigate('insights')}
             aria-current={view === 'insights' ? 'page' : undefined}
-            className={`-mb-px h-16 border-b-2 px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-16 sm:px-3 sm:text-sm ${
               view === 'insights' ? 'border-accent text-ink' : 'border-transparent text-ink-soft hover:text-ink'
             }`}
           >
@@ -57,7 +57,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
           How it works
         </button>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           {session ? (
             <>
               <span className="hidden items-center gap-1.5 text-xs text-ink-soft sm:flex">

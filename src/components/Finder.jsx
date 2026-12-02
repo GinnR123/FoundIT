@@ -93,13 +93,13 @@ export default function Finder({ items, onSelectItem }) {
           <input
             id="finder-from" type="date" value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="h-8 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink"
+            className="h-11 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-8"
           />
           <label htmlFor="finder-to" className="text-[12px] text-ink-soft">To</label>
           <input
             id="finder-to" type="date" value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="h-8 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink"
+            className="h-11 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-8"
           />
         </div>
 
@@ -109,7 +109,7 @@ export default function Finder({ items, onSelectItem }) {
               key={chip}
               type="button"
               onClick={() => { setQuery(chip); run(chip, '', '') }}
-              className="inline-flex h-8 items-center rounded-md border border-line bg-surface px-2.5 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+              className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-3 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5"
             >
               {chip}
             </button>

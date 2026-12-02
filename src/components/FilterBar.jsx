@@ -21,7 +21,7 @@ export default function FilterBar({ query, onQueryChange, category, onCategoryCh
           type="button"
           aria-pressed={category === 'All'}
           onClick={() => onCategoryChange('All')}
-          className={`h-7 rounded-md border px-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink ${
+          className={`min-h-11 rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5 ${
             category === 'All'
               ? 'border-line-strong bg-elevated text-ink'
               : 'border-line bg-surface text-ink-soft hover:border-line-strong'
@@ -35,7 +35,7 @@ export default function FilterBar({ query, onQueryChange, category, onCategoryCh
             type="button"
             aria-pressed={category === c}
             onClick={() => onCategoryChange(c)}
-            className={`h-7 rounded-md border px-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink ${
+            className={`min-h-11 rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5 ${
               category === c
                 ? 'border-line-strong bg-elevated text-ink'
                 : 'border-line bg-surface text-ink-soft hover:border-line-strong'
