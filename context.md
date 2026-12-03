@@ -145,3 +145,20 @@ CLAUDE.md now reflects the current source styling and project structure. Follow 
 - Mobile filter and Finder controls have larger touch targets. The Insights view explains OPEN and RESOLVED, the recovery-rate calculation, and ETL refresh behavior; it does not claim an exact refresh time.
 - `PROJECT_UPDATES.md` is the chronological record of project changes made during Codex work. Update it alongside `context.md` and other project files when changes are made.
 
+## 13. Team plan and implementation status
+
+The team's current subject plan is documented in `foundit_context_update.md` (provided from the Downloads folder) and summarized here. Treat it as planned scope, not proof that a feature is already implemented. Update this section as work lands.
+
+Planned features:
+
+- Authentication and privacy: signed JWTs, Google ID-token verification, policy acceptance, authenticated report creation, owner/admin resolve authorization, and hiding contact information from unauthenticated item-list responses.
+- Terms and Privacy Policy views plus required acceptance on registration and first-time Google sign-in.
+- Insights/ETL: add ETL run metadata and return refresh time, monthly and yearly aggregates alongside existing metrics.
+- Photos: Cloudinary uploads with authenticated upload route, file type/size checks, and `image_url`/`image_public_id` fields, expanding the current item contract from 14 to 16 fields.
+- Optional AI image warning after photo upload works, with timeout/fallback behavior that does not block report submission.
+- Frontend: continue mobile polish and connect the existing v2 match endpoint to detail views for open reports.
+
+Team plan branch ownership: Member 1 owns root frontend and integration; Member 2 owns authentication, policy, security, and analytics backend/database work; Member 3 owns Cloudinary and optional AI image scanning. The plan calls for separate feature branches and lint/build/backend tests before merges to `main`. Confirm exact API and data contracts across members before parallel implementation.
+
+Current implementation still uses the existing demo-style user ID Bearer value, returns `contact_info` in the public item response, has no server-side resolve authorization, has no policy consent, photo upload, ETL run timestamp, monthly/yearly trends, or AI image scanning, and has a 14-field item contract. Mobile and Insights polish described above is already in the frontend; dynamic v2 matching in the detail view remains planned.
+
