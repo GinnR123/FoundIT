@@ -13,12 +13,15 @@ CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255) NULL,
   role ENUM('USER','ADMIN') DEFAULT 'USER',
+  google_id VARCHAR(255) NULL UNIQUE,
+  policy_version VARCHAR(20) NULL,
+  policy_accepted_at DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Exact 14 columns required by frontend src/services/api.js — do not rename.
+-- Exact 16 columns required.
 CREATE TABLE IF NOT EXISTS items (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NULL,
@@ -33,6 +36,8 @@ CREATE TABLE IF NOT EXISTS items (
   longitude DOUBLE NULL,
   status ENUM('OPEN','RESOLVED') DEFAULT 'OPEN',
   matched_item_id INT NULL,
+  image_url VARCHAR(500) NULL,
+  image_public_id VARCHAR(255) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_items_status_created_at (status, created_at),
   INDEX idx_items_type_status (type, status),
@@ -42,6 +47,14 @@ CREATE TABLE IF NOT EXISTS items (
 -- ------------------------------------------------------------------
 -- Data warehouse tables (star schema, dw_ prefix)
 -- ------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS dw_etl_runs (
+  run_id INT AUTO_INCREMENT PRIMARY KEY,
+  ran_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  extracted_count INT,
+  rejected_count INT,
+  loaded_count INT
+);
 
 CREATE TABLE IF NOT EXISTS dw_dim_date (
   date_key INT PRIMARY KEY,          -- format YYYYMMDD

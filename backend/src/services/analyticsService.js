@@ -70,6 +70,44 @@ const getInsights = async () => {
     }))
     .sort((a, b) => dayOrder.indexOf(a.day_of_week) - dayOrder.indexOf(b.day_of_week));
 
+  // 5. By month query
+  const [monthRows] = await db.query(`
+    SELECT
+      d.month_name,
+      SUM(f.report_count) AS report_count
+    FROM dw_fact_item_reports f
+    JOIN dw_dim_date d ON f.date_key = d.date_key
+    GROUP BY d.month_name
+  `);
+
+  const monthsOfYear = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const by_month = monthRows
+    .map(r => ({
+      month_name: r.month_name,
+      report_count: Number(r.report_count || 0)
+    }))
+    .sort((a, b) => monthsOfYear.indexOf(a.month_name) - monthsOfYear.indexOf(b.month_name));
+
+  // 6. By year query
+  const [yearRows] = await db.query(`
+    SELECT
+      YEAR(d.full_date) AS year,
+      SUM(f.report_count) AS report_count
+    FROM dw_fact_item_reports f
+    JOIN dw_dim_date d ON f.date_key = d.date_key
+    GROUP BY YEAR(d.full_date)
+    ORDER BY year ASC
+  `);
+
+  const by_year = yearRows.map(r => ({
+    year: Number(r.year),
+    report_count: Number(r.report_count || 0)
+  }));
+
+  // 7. Last refreshed timestamp query
+  const [runRows] = await db.query('SELECT ran_at FROM dw_etl_runs ORDER BY run_id DESC LIMIT 1');
+  const last_refreshed_at = runRows.length > 0 ? runRows[0].ran_at : null;
+
   return {
     totals: {
       total_reports,
@@ -79,7 +117,10 @@ const getInsights = async () => {
     },
     by_category,
     top_locations,
-    by_day_of_week
+    by_day_of_week,
+    by_month,
+    by_year,
+    last_refreshed_at
   };
 };
 

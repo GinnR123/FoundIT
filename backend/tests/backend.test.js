@@ -1,9 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const jwt = require('jsonwebtoken');
 const { scoreMatches } = require('../src/services/matchService');
 const { searchOpenItems, deterministicKeywordSearch } = require('../src/services/aiFinderService');
 const { validate } = require('../src/middleware/validate');
+const { requireAuth, optionalAuth } = require('../src/middleware/authMiddleware');
+const itemService = require('../src/services/itemService');
 const db = require('../src/config/db');
+
+// Setup environment for tests
+process.env.JWT_SECRET = 'test-secret';
+process.env.GOOGLE_CLIENT_ID = 'test-client-id';
 
 // 1. matchService tests (v1 vs v2 scoring & scoreBreakdown)
 test('matchService v1: exact category match', () => {
@@ -216,4 +223,102 @@ test('aiFinderService Gemini: falls back when Gemini returns invalid JSON', asyn
   const result = await searchOpenItems('calculator', {}, { aiClient: malformedAiClient });
   assert.deepStrictEqual(result.item_ids, [7]);
   assert.ok(result.summary.includes("matching 'calculator'"));
+});
+// 5. JWT & Auth Middleware tests
+test('requireAuth: returns 401 if no token', async () => {
+  const req = { headers: {} };
+  let status = 0;
+  const res = { status: (s) => { status = s; return { json: () => {} }; } };
+  await requireAuth(req, res, () => {});
+  assert.strictEqual(status, 401);
+});
+
+test('requireAuth: sets req.user if token valid', async () => {
+  const user = { id: 1, email: 'test@example.com' };
+  const token = jwt.sign(user, process.env.JWT_SECRET);
+  const req = { headers: { authorization: `Bearer ${token}` } };
+  let nextCalled = false;
+  await requireAuth(req, {}, () => { nextCalled = true; });
+  assert.ok(nextCalled);
+  assert.strictEqual(req.user.id, 1);
+});
+
+test('optionalAuth: sets req.user to null if no token', async () => {
+  const req = { headers: {} };
+  await optionalAuth(req, {}, () => {});
+  assert.strictEqual(req.user, null);
+});
+
+// 6. Privacy: contact_info stripping
+test('itemService.getAllItems: strips contact_info for unauthenticated', async (t) => {
+  const mockItems = [{ id: 1, user_id: 2, contact_info: 'secret' }];
+  t.mock.method(db, 'query', async () => [mockItems]);
+  
+  const results = await itemService.getAllItems(null);
+  assert.strictEqual(results[0].contact_info, null);
+});
+
+test('itemService.getAllItems: keeps contact_info for owner or admin', async (t) => {
+  const mockItems = [{ id: 1, user_id: 2, contact_info: 'secret' }];
+  t.mock.method(db, 'query', async () => [mockItems]);
+  
+  const ownerResults = await itemService.getAllItems({ id: 2, role: 'USER' });
+  assert.strictEqual(ownerResults[0].contact_info, 'secret');
+
+  const adminResults = await itemService.getAllItems({ id: 99, role: 'ADMIN' });
+  assert.strictEqual(adminResults[0].contact_info, 'secret');
+});
+
+// 7. Permissions: Resolve checks
+test('itemService.resolveItem: throws 403 if not owner or admin', async (t) => {
+  const mockItem = { id: 1, user_id: 2 };
+  t.mock.method(db, 'query', async (sql) => {
+    if (sql.includes('SELECT * FROM items')) return [[mockItem]];
+    return [[]];
+  });
+  
+  await assert.rejects(
+    itemService.resolveItem(1, { id: 3, role: 'USER' }),
+    (err) => {
+      assert.strictEqual(err.status, 403);
+      return true;
+    }
+  );
+});
+
+// 8. Validation: type and numeric bounds
+test('validate middleware: checks type, lat/lng bounds', () => {
+  const middleware = validate(['type']);
+  let result;
+  const res = { status: (s) => ({ json: (j) => { result = { s, j }; } }) };
+  
+  // Invalid type
+  middleware({ body: { type: 'INVALID' } }, res, () => {});
+  assert.strictEqual(result.s, 400);
+  assert.ok(result.j.error.toLowerCase().includes('type'));
+
+  // Invalid lat
+  middleware({ body: { type: 'LOST', latitude: 100 } }, res, () => {});
+  assert.strictEqual(result.s, 400);
+  assert.ok(result.j.error.toLowerCase().includes('latitude'));
+});
+
+// 9. Feature 4: image fields support
+test('itemService.createItem: supports image_url and image_public_id', async (t) => {
+  let capturedParams = [];
+  t.mock.method(db, 'query', async (sql, params) => {
+    if (sql.includes('INSERT INTO items')) {
+      capturedParams = params;
+      return [{ insertId: 100 }];
+    }
+    return [[{ id: 100 }]];
+  });
+
+  await itemService.createItem({
+    type: 'LOST', title: 'T', description: 'D', category: 'C', location_name: 'L', contact_info: 'CI',
+    image_url: 'http://img.com', image_public_id: 'p123'
+  }, 1);
+
+  assert.ok(capturedParams.includes('http://img.com'));
+  assert.ok(capturedParams.includes('p123'));
 });
