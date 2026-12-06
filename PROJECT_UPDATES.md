@@ -26,3 +26,29 @@ This file records changes made to project files during Codex work. New entries a
 ### Checks
 
 - `npm run lint`, `npm run build`, and `npm test` in `backend/` passed before the final modal stacking, navbar, and welcome-area adjustments. Re-run checks after those later changes for current verification.
+
+## 2026-12-06
+
+### Auth, Privacy, and Terms Acceptance
+
+- Updated MySQL schema and seeds to support Google Sign-In, nullable password hashes, and policy versioning with acceptance timestamps.
+- Implemented JWT-based authentication middleware (`requireAuth`, `optionalAuth`) in `backend/src/middleware/authMiddleware.js`.
+- Updated `POST /api/auth/register` and `POST /api/auth/google` to enforce policy version acceptance.
+- Strengthened validation middleware for item types, email formats, and coordinate bounds.
+- Restricted `contact_info` in `GET /api/items` to authenticated owners or admins.
+- Enforced owner/admin authorization for item resolution in `PATCH /api/items/:id/resolve`.
+
+### ETL and Insights
+
+- Added `dw_etl_runs` table to track warehouse refresh history.
+- Updated `etlService.js` to record run metadata (extracted, rejected, loaded counts).
+- Expanded `analyticsService.js` to include `last_refreshed_at`, `by_month`, and `by_year` aggregated warehouse data.
+
+### Photo Metadata Support
+
+- Added `image_url` and `image_public_id` to the `items` schema and updated services/routes to handle these fields.
+
+### Checks
+
+- Added 8 new unit tests to `backend/tests/backend.test.js` covering JWT, privacy stripping, authorization checks, and data validation.
+- All 17 backend tests passed (`npm test`).

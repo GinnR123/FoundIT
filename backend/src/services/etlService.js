@@ -113,6 +113,12 @@ const runEtl = async () => {
     loaded++;
   }
 
+  // Record the ETL run
+  await db.query(
+    'INSERT INTO dw_etl_runs (extracted_count, rejected_count, loaded_count) VALUES (?, ?, ?)',
+    [extracted, rejected, loaded]
+  );
+
   const summary = { extracted, rejected, loaded };
   console.log(`[ETL Complete] Extracted: ${extracted}, Rejected: ${rejected}, Loaded: ${loaded}`);
   return summary;
