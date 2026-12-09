@@ -7,6 +7,7 @@ const itemRoutes = require('./routes/itemRoutes');
 const matchRoutes = require('./routes/matchRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
+const uploadRoutes = require('./routes/uploadRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -24,6 +25,7 @@ app.use('/api/items', matchRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/uploads', uploadRoutes);
 
 // Centralized error handler
 app.use(errorHandler);
