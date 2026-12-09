@@ -1,23 +1,18 @@
 # FoundIt
 
-FoundIt is a community Lost & Found app. This repository contains a Vite + React frontend at the root and an Express + MySQL backend in `backend/`. The backend also includes seed data, an ETL job for the Insights data warehouse, and automated tests.
+FoundIt is a community Lost & Found app. This repository contains a React 19 + Vite frontend at the root and an Express + MySQL API in `backend/`. Reports, authentication, photo metadata, and generalized Insights are handled by the backend; uploaded photo files are stored in Cloudinary.
 
 ## Requirements
 
 - Node.js and npm
-- XAMPP with MySQL running (the setup below uses port `3307`)
-- Git, if cloning the repository
-- A Gemini API key is optional. Finder has a deterministic keyword fallback when no key is configured or Gemini is unavailable.
+- MySQL (XAMPP is supported)
+- A Google OAuth web client ID for Google sign-in (optional)
+- Cloudinary credentials for report photo uploads (optional)
+- A Gemini API key for AI Finder/photo scanning (optional; services fall back gracefully)
 
-## First-time setup on Windows
+## Local setup
 
-Open PowerShell in the repository folder:
-
-```powershell
-cd "C:\Users\<your-name>\Desktop\foundit-frontend"
-```
-
-Install frontend and backend dependencies in their separate folders:
+Install dependencies from both project folders:
 
 ```powershell
 npm install
@@ -25,95 +20,117 @@ cd backend
 npm install
 ```
 
-### Configure the backend
+### Configure the API
 
-From `backend/`, copy the example environment file and edit `.env`:
+From `backend/`, copy `.env.example` to `.env`, then set the values for your local MySQL instance:
 
 ```powershell
 Copy-Item .env.example .env
 notepad .env
 ```
 
-For the local XAMPP setup described here, use these values:
+At minimum, configure `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, and `CLIENT_URL`. Use the actual MySQL port shown by your setup (the XAMPP setup documented for this project commonly uses `3307`; the example defaults to `3306`). `DB_NAME` defaults to `foundit_db`.
+
+For Google sign-in, set backend `GOOGLE_CLIENT_ID`. For image uploads, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. For AI search and photo scanning, set `GEMINI_API_KEY`. The backend example lists these optional integration variables; fill them in only when enabling the corresponding feature. Never commit `.env` files or put backend secrets in frontend variables.
+
+### Configure the frontend
+
+In the repository root, create `.env` (or another Vite-supported local env file) with:
 
 ```dotenv
-PORT=5000
-DB_HOST=localhost
-DB_PORT=3307
-DB_USER=root
-DB_PASSWORD=
-DB_NAME=foundit_db
-CLIENT_URL=http://localhost:5173
-GEMINI_API_KEY=
+VITE_API_BASE_URL=http://localhost:5000/api
+VITE_GOOGLE_CLIENT_ID=your_google_web_client_id
 ```
 
-Leave `DB_PASSWORD` blank if your XAMPP root account has no password. Add a Gemini key only if you have one. Keep `backend/.env` private; Git ignores it. On another computer, set `DB_PORT` and `DB_PASSWORD` to match that computer's MySQL settings.
+The frontend Google client ID must match the backend client ID. The Vite variable is public in the browser; configure authorized JavaScript origins in Google Cloud Console, such as `http://localhost:5173`. Restart Vite after changing frontend environment values.
 
-### Create and seed the local database
+### Create the database
 
-Start MySQL from the XAMPP Control Panel. Then open **XAMPP Shell**, move to this repository's `backend` folder, and import the schema followed by seed data:
+Start MySQL, then import the schema and, optionally, the synthetic seed data. In XAMPP Shell or Command Prompt, from the `backend/` folder, for example:
 
 ```bat
-cd /d "C:\Users\<your-name>\Desktop\foundit-frontend\backend"
-mysql -h 127.0.0.1 -P 3307 -u root < sql\schema.sql
-mysql -h 127.0.0.1 -P 3307 -u root < sql\seed.sql
+mysql -h 127.0.0.1 -P 3307 -u root -p < sql\schema.sql
+mysql -h 127.0.0.1 -P 3307 -u root -p < sql\seed.sql
 ```
 
-These commands assume the root account has a blank password, so they intentionally omit `-p`. If MySQL prompts for a password or reports a connection error, check the XAMPP MySQL port and account settings. The schema creates and selects `foundit_db`. Do not import `seed.sql` repeatedly into an already populated database unless you intend to reset or update its data.
+Use your configured MySQL port and account. Omit `-p` only when the account has no password. `schema.sql` creates `foundit_db` and the tables, including the `contact_public` report setting. Seed data is synthetic; do not import it repeatedly into an existing database unless you intend to add/reset demo records.
 
-Refresh the warehouse tables after seeding, from `backend/`:
+For an existing database created before `contact_public` was added, apply this migration once:
+
+```bat
+mysql -h 127.0.0.1 -P 3307 -u root -p < sql\migration_contact_public.sql
+```
+
+Skip the migration if `items.contact_public` already exists. It defaults to `0`, so existing reports remain private. Then populate or refresh the Insights warehouse:
 
 ```powershell
 npm run etl
 ```
 
-The job prints extracted, rejected, and loaded row counts when it finishes.
+### Start the app
 
-## Run FoundIt locally
+Use two terminals.
 
-Use two terminals and leave both servers running.
-
-**Terminal 1 — backend**, from the `backend/` folder:
+**Backend** (from `backend/`):
 
 ```powershell
 npm run dev
 ```
 
-The API listens at `http://localhost:5000`.
+The API listens on `http://localhost:5000` by default.
 
-**Terminal 2 — frontend**, from the repository root:
+**Frontend** (from the repository root):
 
 ```powershell
-cd ..
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser. The ignored root `.env.local` should contain:
+Open `http://localhost:5173`.
 
-```dotenv
-VITE_API_BASE_URL=http://localhost:5000
-```
+## Main features
 
-Create or update that file in the repository root if needed. Vite reads it when it starts, so restart the frontend after changing it. The frontend appends `/api` to this base URL.
+- Lost and Found feed with search, filters, report details, and map
+- JWT-based email/password login and optional Google sign-in
+- Terms & Privacy views and required policy acceptance during registration
+- Owner/admin resolve permissions and owner-controlled public contact visibility
+- Optional report photos with Cloudinary upload and AI sensitive-content warnings
+- `v2` match suggestions for open reports
+- Finder search with deterministic keyword fallback
+- Generalized Insights from warehouse aggregates, including refresh time and optional month/year views
 
-## Use the deployed backend
+Contact visibility is private by default. When an owner selects **Show this contact information publicly**, anyone who can view that report can see its contact details. Otherwise, only the report owner and administrators can see them. If a finder cannot see contact details, they can submit a FOUND report so the owner can follow up if the reports match.
 
-To build the frontend against the hosted API, the root `.env.production` should contain:
+Photo upload requires Cloudinary configuration. If the AI photo scan is unavailable, the app shows a notice and allows the report to proceed. Automated scanning can miss sensitive information; review photos before posting.
 
-```dotenv
-VITE_API_BASE_URL=https://foundit-backend-production-85a29e9e.up.railway.app
-```
+Clicking **Find on map** sends the entered location text to OpenStreetMap Nominatim. The app does not send location text while the user types.
 
-There should be no trailing slash or `/api`; the app adds `/api` itself. Then, from the repository root:
+## Environment variables and deployment
 
-```powershell
-npm run build
-npm run preview
-```
+The root `.env.example` documents frontend variables. `VITE_API_BASE_URL` must include `/api`, for example `https://your-api.example.com/api`; the frontend uses the value directly. `VITE_GOOGLE_CLIENT_ID` is a public identifier, not a secret.
 
-`npm run dev` uses `.env.local`; `npm run build` uses `.env.production`. If the app shows “Could not load reports” or “Failed to load insights,” check the browser's Network tab and the backend logs. The Railway API has previously returned `Unknown database 'foundit'`; if that happens, the hosted backend's database configuration must be corrected by the backend/deployment owner. Changing the local XAMPP database will not fix a cloud database error.
+For a production frontend, set these Vite variables in the build environment and rebuild. For a production API, set database, JWT, Google, Cloudinary, and Gemini values in the hosting provider’s server-side secret settings. Configure the API CORS `CLIENT_URL` for the deployed frontend origin. Do not upload local `.env` files or use a MySQL root account for a public deployment; use a database user scoped to the application database.
 
-## Useful commands
+The local MySQL database and a hosted database are separate unless the API is explicitly configured to connect to the local one. Local phpMyAdmin changes do not update a deployed database.
+
+## API overview
+
+All routes are under `/api`:
+
+- `POST /auth/register` — `{ full_name, email, password, policyVersion }`; returns `{ token, user }`.
+- `POST /auth/login` — `{ email, password }`; returns `{ token, user }`.
+- `POST /auth/google` — `{ idToken, policyVersion? }`; first-time users must accept the policy.
+- `GET /items` — reports, with contact details returned only to authorized viewers or when the owner opted into public visibility.
+- `POST /items` — authenticated report creation; accepts `contact_public`, optional coordinates, and image metadata.
+- `PATCH /items/:id/resolve` — owner/admin only.
+- `GET /items/:id/matches?algo=v2` — suggested open opposite-type reports with scores and reasons.
+- `POST /uploads/image` — authenticated multipart upload with field `image`; returns Cloudinary `image_url` and `image_public_id`.
+- `POST /ai/scan-image` — authenticated multipart image scan with field `image`.
+- `POST /ai/search` — Finder search using `{ query, dateRange }`.
+- `GET /analytics/insights` — generalized warehouse aggregates and `last_refreshed_at`.
+
+The item response uses snake_case fields: `id`, `user_id`, `full_name`, `contact_info`, `contact_public`, `type`, `title`, `description`, `category`, `location_name`, `latitude`, `longitude`, `status`, `matched_item_id`, `image_url`, `image_public_id`, and `created_at`.
+
+## Checks
 
 Run frontend checks from the repository root:
 
@@ -128,36 +145,10 @@ Run backend tests from `backend/`:
 npm test
 ```
 
-The root lint command is configured to check frontend files and ignore `backend/`. The backend tests are designed to run without a live Gemini API key. Run `npm run etl` again whenever you need to refresh the warehouse data used by Insights.
+Refresh Insights data after new reports by running `npm run etl` from `backend/`.
 
-## Main features
+## Notes
 
-- Lost and Found reports with search, category filters, and report details
-- Finder search over open reports, with a deterministic fallback when AI search is unavailable
-- Leaflet map, manual map pinning, browser geolocation, and user-triggered OpenStreetMap Nominatim lookup
-- Report submission, possible matches, sign-in, and resolution flow
-- Insights backed by the `dw_` warehouse tables
-
-Clicking **Find on map** sends the typed location to OpenStreetMap Nominatim. Search is user-triggered; the app does not send location text while the user types.
-
-## API and data contract
-
-The backend routes currently used by the frontend are:
-
-- `POST /api/auth/register` and `POST /api/auth/login`
-- `GET /api/items` and `POST /api/items`
-- `PATCH /api/items/:id/resolve`
-- `GET /api/items/:id/matches`
-- `POST /api/ai/search`
-- `GET /api/analytics/insights`
-
-Item responses use the following 14 snake_case fields. Keep their names and types stable when changing the API or database mapping:
-
-`id`, `user_id`, `full_name`, `contact_info`, `type`, `title`, `description`, `category`, `location_name`, `latitude`, `longitude`, `status`, `matched_item_id`, `created_at`.
-
-## Known limitations
-
-- Sign-in currently uses lightweight demo Bearer authentication; the backend does not verify a signed token or enforce owner/admin authorization for resolving reports. This is not production-grade authentication.
-- `contact_info` is part of the required item response and is accessible through the public API. Do not use real sensitive contact information in demo data.
-- The frontend may use localStorage sample data when the backend cannot be reached. HTTP error responses are shown to the user and do not trigger that fallback.
-- Nominatim is a public geocoding service; clicking its lookup button sends the entered location text to that service.
+- The frontend keeps a localStorage/demo fallback for some network failures. Use synthetic data for demos and review errors from HTTP responses.
+- Contact visibility is an owner choice; public means visible to anyone viewing the report.
+- AI photo checks are advisory and do not guarantee that a photo is free of sensitive information.

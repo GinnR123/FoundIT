@@ -86,3 +86,5 @@ This file records changes made to project files during Codex work. New entries a
 ## 2026-12-10
 
 - During the pre-push scan, aligned the Privacy Policy text with the per-report public contact opt-in. `git diff --check`, `npm run lint`, and `npm run build` passed.
+- Rewrote `README.md` to document current environment setup, database migration, auth/privacy/photo features, API contracts, deployment configuration, and verification commands.
+- Restored Cloudinary placeholder variables in `backend/.env.example` and aligned the README with the complete backend environment template.
