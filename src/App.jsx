@@ -10,6 +10,7 @@ import AuthModal from './components/AuthModal'
 import Finder from './components/Finder'
 import Insights from './components/Insights'
 import HowItWorksModal from './components/HowItWorksModal'
+import PoliciesModal from './components/PoliciesModal'
 import { getItems, getSession, logoutUser } from './services/api'
 
 const STATUS_TABS = ['All', 'Lost', 'Found']
@@ -22,7 +23,7 @@ export default function App() {
   const [session, setSession] = useState(getSession)
   const [selectedItemId, setSelectedItemId] = useState(null)
   const [focusItemId, setFocusItemId] = useState(null)
-  const [openModal, setOpenModal] = useState(null) // 'auth' | 'report' | null
+  const [openModal, setOpenModal] = useState(null) // 'auth' | 'report' | 'guide' | 'policies' | null
   const [view, setView] = useState('feed') // 'feed' | 'finder' | 'insights'
   const [loadError, setLoadError] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
@@ -84,10 +85,10 @@ export default function App() {
     setOpenModal(null)
   }
 
-  function handleAuthChange(next) {
+  const handleAuthChange = useCallback((next) => {
     setSession(next)
     setOpenModal(null)
-  }
+  }, [])
 
   function handleLogout() {
     logoutUser()
@@ -110,6 +111,7 @@ export default function App() {
         onOpenAuth={() => setOpenModal('auth')}
         onOpenReport={() => setOpenModal('report')}
         onOpenGuide={() => setOpenModal('guide')}
+        onOpenPolicies={() => setOpenModal('policies')}
         onLogout={handleLogout}
       />
 
@@ -156,7 +158,7 @@ export default function App() {
                   role="tab"
                   aria-selected={statusTab === tab}
                   onClick={() => setStatusTab(tab)}
-                  className={`-mb-px h-8 border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  className={`-mb-px min-h-11 border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-8 sm:min-h-0 ${
                     statusTab === tab
                       ? 'border-accent text-ink'
                       : 'border-transparent text-ink-soft hover:text-ink'
@@ -191,7 +193,7 @@ export default function App() {
                   type="button"
                   onClick={() => setMapExpanded(false)}
                   aria-label="Close expanded map"
-                  className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:min-h-0"
                 >
                   <Minimize2 size={15} aria-hidden="true" />
                   Close map
@@ -218,7 +220,7 @@ export default function App() {
                   onClick={() => setMapExpanded(true)}
                   aria-label="Expand map"
                   title="Expand map"
-                  className="absolute right-3 top-3 z-[500] inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface/95 text-ink shadow-sm hover:border-line-strong hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="absolute right-3 top-3 z-[500] inline-flex h-11 w-11 items-center justify-center rounded-md border border-line bg-surface/95 text-ink shadow-sm hover:border-line-strong hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-9"
                 >
                   <Maximize2 size={16} aria-hidden="true" />
                 </button>
@@ -234,6 +236,7 @@ export default function App() {
         <div className="mx-auto max-w-7xl px-4 text-[11px] text-ink-soft sm:px-6">
           FoundIt Lost &amp; Found · Sign-in and contact access are limited in this pilot.
           {' '}Map data &copy; OpenStreetMap contributors.
+          {' '}<button type="button" onClick={() => setOpenModal('policies')} className="ml-2 min-h-11 underline underline-offset-2 hover:text-ink">Terms &amp; Privacy</button>
         </div>
       </footer>
 
@@ -250,6 +253,7 @@ export default function App() {
           onReport={() => setOpenModal('report')}
         />
       )}
+      {openModal === 'policies' && <PoliciesModal onClose={() => setOpenModal(null)} />}
       {selectedItem && (
         <ItemDetailModal
           item={selectedItem}

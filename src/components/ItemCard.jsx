@@ -42,15 +42,20 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
           {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
         </span>
       </div>
-      <h3 className={`mt-2 text-base font-medium leading-snug ${muted ? 'text-ink-soft line-through decoration-line-strong' : 'text-ink'}`}>
-        {item.title}
-      </h3>
-      <p className="mt-1 line-clamp-1 text-sm text-ink-soft">{item.description}</p>
-      <div className="mt-1 flex items-center gap-1 text-[12px] text-ink-soft">
-        <MapPin size={12} aria-hidden="true" />
-        <span className="truncate">{item.location_name || 'No location given'}</span>
-        <span className="text-line-strong">·</span>
-        <span className="shrink-0">{item.category}</span>
+      <div className="mt-2 flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className={`text-base font-medium leading-snug ${muted ? 'text-ink-soft line-through decoration-line-strong' : 'text-ink'}`}>
+            {item.title}
+          </h3>
+          <p className="mt-1 line-clamp-1 text-sm text-ink-soft">{item.description}</p>
+          <div className="mt-1 flex min-w-0 items-center gap-1 text-[12px] text-ink-soft">
+            <MapPin size={12} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">{item.location_name || 'No location given'}</span>
+            <span className="text-line-strong">·</span>
+            <span className="shrink-0">{item.category}</span>
+          </div>
+        </div>
+        {item.image_url && <img src={item.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-sm border border-line object-cover sm:h-16 sm:w-16" />}
       </div>
     </button>
   )

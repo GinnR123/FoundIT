@@ -258,6 +258,18 @@ test('itemService.getAllItems: strips contact_info for unauthenticated', async (
   assert.strictEqual(results[0].contact_info, null);
 });
 
+test('itemService.getAllItems: reveals contact_info only for public reports or authorized users', async (t) => {
+  const mockItems = [
+    { id: 1, user_id: 2, contact_info: 'private', contact_public: 0 },
+    { id: 2, user_id: 3, contact_info: 'public', contact_public: 1 }
+  ];
+  t.mock.method(db, 'query', async () => [mockItems]);
+
+  const results = await itemService.getAllItems(null);
+  assert.strictEqual(results[0].contact_info, null);
+  assert.strictEqual(results[1].contact_info, 'public');
+});
+
 test('itemService.getAllItems: keeps contact_info for owner or admin', async (t) => {
   const mockItems = [{ id: 1, user_id: 2, contact_info: 'secret' }];
   t.mock.method(db, 'query', async () => [mockItems]);

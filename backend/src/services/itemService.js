@@ -4,7 +4,9 @@ const getAllItems = async (user) => {
   const [rows] = await db.query('SELECT * FROM items ORDER BY created_at DESC');
   return rows.map(item => ({
     ...item,
-    contact_info: user && (user.id === item.user_id || user.role === 'ADMIN') ? item.contact_info : null
+    contact_info: (user && (Number(user.id) === Number(item.user_id) || user.role === 'ADMIN')) || item.contact_public === 1 || item.contact_public === true
+      ? item.contact_info
+      : null
   }));
 };
 
@@ -21,6 +23,7 @@ const createItem = async (data, userId) => {
     category,
     location_name,
     contact_info,
+    contact_public = false,
     latitude = null,
     longitude = null,
     image_url = null,
@@ -30,12 +33,13 @@ const createItem = async (data, userId) => {
 
   const [result] = await db.query(
     `INSERT INTO items
-     (user_id, full_name, contact_info, type, title, description, category, location_name, latitude, longitude, image_url, image_public_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     (user_id, full_name, contact_info, contact_public, type, title, description, category, location_name, latitude, longitude, image_url, image_public_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       userId,
       full_name,
       contact_info,
+      contact_public === true || contact_public === 1 ? 1 : 0,
       type,
       title,
       description,

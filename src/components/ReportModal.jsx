@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { Crosshair, LocateFixed, MapPin } from 'lucide-react'
+import { Crosshair, LocateFixed, MapPin, ImagePlus, Crop, Trash2 } from 'lucide-react'
 import Modal from './Modal'
-import { createItem, geocodeLocation } from '../services/api'
+import { createItem, geocodeLocation, scanImage, uploadImage } from '../services/api'
 import useLeafletMap from '../hooks/useLeafletMap'
 
 const CATEGORIES = ['Wallet / Bag', 'ID / Document', 'Gadget', 'Keys', 'Pet', 'Other']
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const PRIVACY_DISCLAIMER = 'Automated scanning can miss sensitive information. Review your photo before submitting and avoid posting IDs, addresses, or private documents.'
 
 const EMPTY_FORM = {
   type: 'LOST',
@@ -14,6 +17,7 @@ const EMPTY_FORM = {
   category: CATEGORIES[0],
   location_name: '',
   contact_info: '',
+  contact_public: false,
   latitude: undefined,
   longitude: undefined,
 }
@@ -24,8 +28,72 @@ export default function ReportModal({ onClose, onCreated }) {
   const [submitting, setSubmitting] = useState(false)
   const [geoState, setGeoState] = useState(null) // null | 'locating' | error message
   const [geoLookup, setGeoLookup] = useState(null) // null | 'looking' | result/fallback message
+  const [photo, setPhoto] = useState(null)
+  const [photoPreview, setPhotoPreview] = useState(null)
+  const [scan, setScan] = useState(null)
+  const [scanBusy, setScanBusy] = useState(false)
+  const [scanError, setScanError] = useState(false)
+  const [sensitiveConfirmed, setSensitiveConfirmed] = useState(false)
+  const fileInputRef = useRef(null)
   const { containerRef, mapRef } = useLeafletMap({ invalidateOnMount: true })
   const pickerMarkerRef = useRef(null)
+
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview) }, [photoPreview])
+
+  async function selectPhoto(file) {
+    if (!file) return
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setErrors((e) => ({ ...e, photo: 'Choose a JPEG, PNG, or WebP image.' }))
+      return
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setErrors((e) => ({ ...e, photo: 'Image must be 5 MB or smaller.' }))
+      return
+    }
+    if (photoPreview) URL.revokeObjectURL(photoPreview)
+    setPhoto(file)
+    setPhotoPreview(URL.createObjectURL(file))
+    setScan(null)
+    setScanError(false)
+    setSensitiveConfirmed(false)
+    setErrors((e) => ({ ...e, photo: undefined }))
+    setScanBusy(true)
+    try { setScan(await scanImage(file)) }
+    catch { setScanError(true) }
+    finally { setScanBusy(false) }
+  }
+
+  async function cropPhoto() {
+    if (!photoPreview || !photo) return
+    try {
+      const image = new Image()
+      image.src = photoPreview
+      await image.decode()
+      const side = Math.floor(Math.min(image.naturalWidth, image.naturalHeight) * 0.8)
+      const sx = Math.floor((image.naturalWidth - side) / 2)
+      const sy = Math.floor((image.naturalHeight - side) / 2)
+      const canvas = document.createElement('canvas')
+      canvas.width = side
+      canvas.height = side
+      canvas.getContext('2d').drawImage(image, sx, sy, side, side, 0, 0, side, side)
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, photo.type, 0.92))
+      if (!blob) throw new Error('Could not crop image')
+      const cropped = new File([blob], photo.name, { type: photo.type })
+      await selectPhoto(cropped)
+    } catch {
+      setErrors((e) => ({ ...e, photo: 'Could not crop this image. Try replacing or removing it.' }))
+    }
+  }
+
+  function removePhoto() {
+    if (photoPreview) URL.revokeObjectURL(photoPreview)
+    setPhoto(null)
+    setPhotoPreview(null)
+    setScan(null)
+    setScanError(false)
+    setSensitiveConfirmed(false)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
 
   function set(field, value) {
     setForm((f) => ({ ...f, [field]: value }))
@@ -138,6 +206,7 @@ export default function ReportModal({ onClose, onCreated }) {
     if (!validate()) return
     setSubmitting(true)
     try {
+      const uploadedImage = photo ? await uploadImage(photo) : {}
       const item = await createItem({
         ...form,
         title: form.title.trim(),
@@ -146,6 +215,7 @@ export default function ReportModal({ onClose, onCreated }) {
         contact_info: form.contact_info.trim(),
         latitude: form.latitude ?? null,
         longitude: form.longitude ?? null,
+        ...uploadedImage,
       })
       setForm(EMPTY_FORM)
       clearPin()
@@ -157,7 +227,7 @@ export default function ReportModal({ onClose, onCreated }) {
   }
 
   const inputCls =
-    'h-9 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink'
+    'min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-9 sm:min-h-0'
   const labelCls = 'block text-[12px] font-medium text-ink'
 
   return (
@@ -219,7 +289,7 @@ export default function ReportModal({ onClose, onCreated }) {
               onClick={handleFindOnMap}
               disabled={!form.location_name.trim() || geoLookup === 'looking'}
               title="Search the location on the map"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:min-h-0"
             >
               <LocateFixed size={13} aria-hidden="true" />
               {geoLookup === 'looking' ? 'Searching…' : 'Find on map'}
@@ -244,6 +314,28 @@ export default function ReportModal({ onClose, onCreated }) {
             className={`mt-1 ${inputCls} ${errors.contact_info ? 'border-lost' : ''}`}
           />
           {errors.contact_info && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.contact_info}</p>}
+          <label className="mt-2 flex min-h-11 items-start gap-2 text-[12px] leading-relaxed text-ink-soft">
+            <input type="checkbox" checked={form.contact_public} onChange={(e) => set('contact_public', e.target.checked)} className="mt-1 h-4 w-4 accent-[#c9b99a]" />
+            <span><strong className="font-medium text-ink">Show this contact information publicly.</strong> Anyone viewing this report can see it. Leave unchecked to keep it private.</span>
+          </label>
+        </div>
+
+        <div className="mt-4 rounded-md border border-line bg-paper p-3">
+          <label className={labelCls} htmlFor="r-photo">Photo (optional)</label>
+          <input ref={fileInputRef} id="r-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => selectPhoto(e.target.files?.[0])} />
+          {photoPreview ? <div className="mt-2 flex flex-wrap items-start gap-3">
+            <img src={photoPreview} alt="Selected report preview" className="h-24 w-24 rounded-md border border-line object-cover" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => { if (fileInputRef.current) fileInputRef.current.value = ''; fileInputRef.current?.click() }} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-3 text-xs text-ink"><ImagePlus size={14} />Replace</button>
+              {scan?.flagged && <button type="button" onClick={cropPhoto} disabled={scanBusy} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-3 text-xs text-ink disabled:opacity-60"><Crop size={14} />Crop center</button>}
+              <button type="button" onClick={removePhoto} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-3 text-xs text-ink"><Trash2 size={14} />Remove</button>
+            </div>
+          </div> : <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm text-ink hover:bg-elevated"><ImagePlus size={15} />Choose photo</button>}
+          {scanBusy && <p className="mt-2 text-[12px] text-ink-soft" role="status">Checking photo for sensitive details…</p>}
+          {scan?.flagged && <div className="mt-3 rounded-md border border-lost bg-lost-bg p-3 text-[12px] text-lost" role="alert"><p className="font-semibold">This photo may show sensitive information.</p><ul className="mt-1 list-inside list-disc">{scan.reasons?.map((reason, index) => <li key={`${reason}-${index}`}>{reason}</li>)}</ul><label className="mt-2 flex min-h-11 items-start gap-2 text-ink"><input type="checkbox" checked={sensitiveConfirmed} onChange={(e) => setSensitiveConfirmed(e.target.checked)} className="mt-1 h-4 w-4 accent-[#c9b99a]" /><span>I reviewed this image and confirm I want to share it.</span></label></div>}
+          {(scan?.disclaimer || PRIVACY_DISCLAIMER) && <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">{scan?.disclaimer || PRIVACY_DISCLAIMER}</p>}
+          {(scan?.scan_unavailable || scanError) && <p className="mt-1 text-[11px] text-ink-soft">Photo check is unavailable right now. You can still continue after reviewing the image.</p>}
+          {errors.photo && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.photo}</p>}
         </div>
 
         <div className="mt-3">
@@ -256,7 +348,7 @@ export default function ReportModal({ onClose, onCreated }) {
               type="button"
               onClick={handleUseCurrentLocation}
               disabled={geoState === 'locating'}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60 sm:h-8 sm:min-h-0"
             >
               <Crosshair size={13} aria-hidden="true" />
               {geoState === 'locating' ? 'Locating…' : 'Use Current Location'}
@@ -290,14 +382,14 @@ export default function ReportModal({ onClose, onCreated }) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-9 items-center rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-9 sm:min-h-0"
           >
             Cancel
           </button>
           <button
             type="submit"
-            disabled={submitting}
-            className="inline-flex h-9 items-center rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={submitting || scanBusy || (scan?.flagged && !sensitiveConfirmed)}
+            className="inline-flex min-h-11 items-center rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:min-h-0"
           >
             {submitting ? 'Submitting…' : 'Submit Report'}
           </button>

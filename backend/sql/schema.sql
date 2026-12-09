@@ -21,12 +21,13 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Exact 16 columns required.
+-- Operational report fields, including image metadata and contact visibility.
 CREATE TABLE IF NOT EXISTS items (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NULL,
   full_name VARCHAR(100) DEFAULT 'Community Member',
   contact_info VARCHAR(150) NOT NULL,
+  contact_public TINYINT(1) NOT NULL DEFAULT 0,
   type ENUM('LOST','FOUND') NOT NULL,
   title VARCHAR(200) NOT NULL,
   description TEXT NOT NULL,

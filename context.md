@@ -160,5 +160,20 @@ Planned features:
 
 Team plan branch ownership: Member 1 owns root frontend and integration; Member 2 owns authentication, policy, security, and analytics backend/database work; Member 3 owns Cloudinary and optional AI image scanning. The plan calls for separate feature branches and lint/build/backend tests before merges to `main`. Confirm exact API and data contracts across members before parallel implementation.
 
-Current implementation still uses the existing demo-style user ID Bearer value, returns `contact_info` in the public item response, has no server-side resolve authorization, has no policy consent, photo upload, ETL run timestamp, monthly/yearly trends, or AI image scanning, and has a 14-field item contract. Mobile and Insights polish described above is already in the frontend; dynamic v2 matching in the detail view remains planned.
+The earlier implementation-status notes above describe the pre-integration checkout. The latest verified status is recorded below.
+
+## 14. Current integration status (2026-12-09)
+
+This section supersedes older implementation-status and API/environment notes above where they conflict.
+
+- Frontend auth consumes `{ token, user }` from login, registration, and Google sign-in, persists the JWT in the browser session, and sends it as `Authorization: Bearer <token>`. Registration sends `policyVersion: "v1.0"`; first-time Google users are prompted to accept policy and retry.
+- Google Sign-In uses the Google Identity Services rendered button. The frontend reads `VITE_GOOGLE_CLIENT_ID`; root `.env` is local/ignored and `.env.example` documents the setting. Restart Vite after changing Vite environment values.
+- Root frontend API calls read `VITE_API_BASE_URL`, falling back to `http://localhost:5000/api`.
+- Item list privacy and resolve authorization are enforced by the merged backend: unauthenticated/non-owner results have `contact_info: null`; only the owner or an ADMIN may resolve an item. The frontend displays an appropriate contact prompt and shows the resolve action only to the owner/admin.
+- The item contract includes `image_url` and `image_public_id`. Authenticated upload/scan routes accept multipart field `image`; the frontend validates JPEG/PNG/WebP up to 5 MB, previews and scans photos, supports a center crop, and requires explicit confirmation for flagged images. Cloudinary stores image binaries; the item row stores URL/public ID metadata.
+- Item reports include `contact_public` (default false). The API returns contact details to anyone only when the owner opted into public visibility; otherwise only the owner/admin sees them. Existing databases need the one-time `backend/sql/migration_contact_public.sql` migration; fresh databases get the column from `schema.sql`.
+- Open report details request `GET /api/items/:id/matches?algo=v2` and show returned similarity scores/reasons. Insights displays `last_refreshed_at` and any returned `by_month`/`by_year` aggregates, alongside category, location, weekday, and total metrics.
+- Mobile controls use larger tap targets, Leaflet disables wheel/touch zoom on mobile to preserve page scrolling, and a ResizeObserver plus `invalidateSize()` handles map size changes.
+- Verification on 2026-12-09: root `npm run lint` and `npm run build` passed; after the contact visibility update, `backend/npm test` passed all 27 tests. The backend tests emitted Gemini rate-limit fallback logs because the backend environment loaded its configured key.
+- The Google frontend and backend client IDs were checked locally for presence and equality; their values are not recorded here.
 

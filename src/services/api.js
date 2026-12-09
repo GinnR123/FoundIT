@@ -2,7 +2,8 @@
 // Falls back to localStorage mocks when the backend is unavailable.
 import { MOCK_ITEMS, MOCK_USERS } from '../data/mockItems.js'
 
-const API_BASE = 'http://localhost:5000/api'
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '')
+export const POLICY_VERSION = 'v1.0'
 const SESSION_KEY = 'foundit.session'
 
 function getSession() {
@@ -17,12 +18,20 @@ function getSession() {
 
 async function fetchJSON(url, options = {}) {
   const session = getSession()
-  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) }
-  if (session) headers['Authorization'] = `Bearer ${session.id}`
+  const headers = { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(options.headers || {}) }
+  if (session?.token) headers.Authorization = `Bearer ${session.token}`
   const res = await fetch(url, { ...options, headers })
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
-    throw new Error(data.error || data.message || `Request failed (${res.status})`)
+    const message = res.status === 401
+      ? 'Please sign in again to continue.'
+      : res.status === 403
+        ? 'You do not have permission to do that.'
+        : data.error || data.message || `Request failed (${res.status})`
+    const error = new Error(message)
+    error.status = res.status
+    error.data = data
+    throw error
   }
   return res.json()
 }
@@ -84,11 +93,25 @@ export async function createItem(payload) {
     const items = readJSON(ITEMS_KEY, [])
     const session = getSession()
     const id = items.reduce((max, item) => Math.max(max, item.id), 0) + 1
-    const item = { id, user_id: session ? session.id : 0, full_name: session ? session.full_name : 'Anonymous', contact_info: payload.contact_info || '', type: payload.type, title: payload.title, description: payload.description, category: payload.category, location_name: payload.location_name, latitude: payload.latitude ?? null, longitude: payload.longitude ?? null, status: 'OPEN', matched_item_id: null, created_at: new Date().toISOString() }
+    const item = { id, user_id: session ? session.id : 0, full_name: session ? session.full_name : 'Anonymous', contact_info: payload.contact_info || '', contact_public: Boolean(payload.contact_public), type: payload.type, title: payload.title, description: payload.description, category: payload.category, location_name: payload.location_name, latitude: payload.latitude ?? null, longitude: payload.longitude ?? null, status: 'OPEN', matched_item_id: null, created_at: new Date().toISOString() }
     if (!isValidItem(item)) throw new Error('Invalid item data', { cause: error })
     if (!writeJSON(ITEMS_KEY, [...items, item])) throw new Error('Could not save item', { cause: error })
     return item
   }
+}
+
+async function postImage(path, file) {
+  const body = new FormData()
+  body.append('image', file)
+  return fetchJSON(`${API_BASE}${path}`, { method: 'POST', body })
+}
+
+export function scanImage(file) {
+  return postImage('/ai/scan-image', file)
+}
+
+export function uploadImage(file) {
+  return postImage('/uploads/image', file)
 }
 
 export async function resolveItem(id) {
@@ -110,7 +133,7 @@ export async function resolveItem(id) {
 
 export async function getPossibleMatches(itemId) {
   try {
-    return await fetchJSON(`${API_BASE}/items/${itemId}/matches`)
+    return await fetchJSON(`${API_BASE}/items/${itemId}/matches?algo=v2`)
   } catch (error) {
     if (!isNetworkFailure(error)) throw error
     seed()
@@ -133,7 +156,8 @@ function buildMatchReason(a, b) {
 
 export async function loginUser(email, password) {
   try {
-    return await fetchJSON(`${API_BASE}/auth/login`, { method: 'POST', body: JSON.stringify({ email, password }) })
+    const result = await fetchJSON(`${API_BASE}/auth/login`, { method: 'POST', body: JSON.stringify({ email, password }) })
+    return persistSession(result)
   } catch (error) {
     if (!isNetworkFailure(error)) throw error
     seed()
@@ -149,7 +173,8 @@ export async function loginUser(email, password) {
 
 export async function registerUser(full_name, email, password) {
   try {
-    return await fetchJSON(`${API_BASE}/auth/register`, { method: 'POST', body: JSON.stringify({ full_name, email, password }) })
+    const result = await fetchJSON(`${API_BASE}/auth/register`, { method: 'POST', body: JSON.stringify({ full_name, email, password, policyVersion: POLICY_VERSION }) })
+    return persistSession(result)
   } catch (error) {
     if (!isNetworkFailure(error)) throw error
     seed()
@@ -163,6 +188,23 @@ export async function registerUser(full_name, email, password) {
     writeJSON(SESSION_KEY, session)
     return session
   }
+}
+
+function persistSession(result) {
+  const user = result?.user
+  if (!user || !result.token) throw new Error('The server returned an invalid sign-in response.')
+  const session = { ...user, token: result.token }
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)) } catch { /* session is still usable in memory */ }
+  return session
+}
+
+export async function googleLogin(idToken, policyVersion) {
+  const result = await fetchJSON(`${API_BASE}/auth/google`, {
+    method: 'POST',
+    body: JSON.stringify({ idToken, ...(policyVersion ? { policyVersion } : {}) }),
+  })
+  if (result.requiresPolicyAcceptance) return result
+  return persistSession(result)
 }
 
 export { getSession }

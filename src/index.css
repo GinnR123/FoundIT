@@ -128,4 +128,10 @@
   .leaflet-container {
     touch-action: pan-x pan-y;
   }
+
+  .leaflet-control-zoom a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+  }
 }

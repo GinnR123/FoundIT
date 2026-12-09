@@ -13,7 +13,7 @@ export default function FilterBar({ query, onQueryChange, category, onCategoryCh
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Search title, description, or location"
           aria-label="Search items"
-          className="h-10 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink"
+          className="min-h-11 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-10 sm:min-h-0"
         />
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">

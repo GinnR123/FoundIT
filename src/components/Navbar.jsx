@@ -1,6 +1,6 @@
 import { LogIn, LogOut, Plus, ShieldCheck } from 'lucide-react'
 
-export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenReport, onOpenGuide, onLogout }) {
+export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenReport, onOpenGuide, onOpenPolicies, onLogout }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
       <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
@@ -56,6 +56,9 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
         >
           How it works
         </button>
+        <button type="button" onClick={onOpenPolicies} className="hidden min-h-11 px-2 text-[13px] text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:inline-flex sm:items-center">
+          Terms &amp; Privacy
+        </button>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           {session ? (
@@ -67,7 +70,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
               <button
                 type="button"
                 onClick={onLogout}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-9 sm:min-h-0"
               >
                 <LogOut size={15} aria-hidden="true" />
                 Log out
@@ -77,7 +80,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-9 sm:min-h-0"
             >
               <LogIn size={15} aria-hidden="true" />
               Sign in
@@ -86,7 +89,7 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
           <button
             type="button"
             onClick={onOpenReport}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:min-h-0"
           >
             <Plus size={15} aria-hidden="true" />
             Report Item

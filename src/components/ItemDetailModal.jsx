@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, MapPin, ShieldAlert } from 'lucide-react'
+import { CheckCircle2, MapPin, ShieldAlert, ImageOff } from 'lucide-react'
 import Modal from './Modal'
 import { getPossibleMatches, resolveItem } from '../services/api'
 import { StatusBadge } from './ItemCard'
@@ -9,10 +9,10 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
   const [error, setError] = useState(null)
   const [matchState, setMatchState] = useState({ itemId: null, matches: [] })
   const matches = matchState.itemId === item.id ? matchState.matches : []
-  const matchesLoading = item.matched_item_id != null && matchState.itemId !== item.id
+  const matchesLoading = item.status === 'OPEN' && matchState.itemId !== item.id
 
-  const isOwner = session && session.id === item.user_id
-  const isAdmin = session && session.role === 'admin'
+  const isOwner = session && Number(session.id) === Number(item.user_id)
+  const isAdmin = session && String(session.role).toUpperCase() === 'ADMIN'
   const canResolve = (isOwner || isAdmin) && item.status === 'OPEN'
 
   async function handleResolve() {
@@ -29,7 +29,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
   }
 
   useEffect(() => {
-    if (item.matched_item_id == null) return
+    if (item.status !== 'OPEN') return
     let cancelled = false
     getPossibleMatches(item.id)
       .then((result) => {
@@ -41,7 +41,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
     return () => {
       cancelled = true
     }
-  }, [item.id, item.matched_item_id])
+  }, [item.id, item.status])
 
   return (
     <Modal title="Item Details" onClose={onClose}>
@@ -56,6 +56,9 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
               Possible Match #{item.matched_item_id}
             </span>
           )}
+        </div>
+        <div className="mt-3 overflow-hidden rounded-md border border-line bg-paper">
+          {item.image_url ? <img src={item.image_url} alt={`Photo of ${item.title}`} className="max-h-72 w-full object-contain" /> : <div className="flex items-center gap-2 px-3 py-3 text-[12px] text-ink-soft"><ImageOff size={15} aria-hidden="true" />No photo attached</div>}
         </div>
         <h3 className="mt-2 text-lg font-semibold leading-snug text-ink">{item.title}</h3>
 
@@ -100,9 +103,9 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
 
         <div className="mt-4 rounded-md border border-line bg-paper px-3 py-2.5">
           <p className="text-[12px] font-medium text-ink">Contact information</p>
-          {session ? (
+          {item.contact_info !== null && item.contact_info !== undefined ? (
             <>
-              <p className="mt-0.5 text-[13px] text-ink">{item.contact_info || 'Not provided'}</p>
+              <p className="mt-0.5 break-words text-[13px] text-ink">{item.contact_info || 'Not provided'}</p>
               <p className="mt-1 flex items-start gap-1 text-[11px] text-ink-soft">
                 <ShieldAlert size={12} aria-hidden="true" className="mt-0.5 shrink-0" />
                 Pilot notice: contact access is not production-secure. Avoid sharing sensitive information.
@@ -110,7 +113,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
             </>
           ) : (
             <p className="mt-0.5 text-[12px] text-ink-soft">
-              Sign in to view contact details.
+              The report owner chose to keep their contact information private. If you found this item, file a FOUND report so the owner can follow up if the reports match.
             </p>
           )}
         </div>
@@ -126,42 +129,41 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
             type="button"
             onClick={handleResolve}
             disabled={resolving}
-            className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
           >
             <CheckCircle2 size={15} aria-hidden="true" />
             {resolving ? 'Marking resolved…' : 'Mark Resolved'}
           </button>
         )}
 
-        {item.matched_item_id != null && (
+        {item.status === 'OPEN' && (
           <div className="mt-4 rounded-md border border-line">
             <div className="flex items-center justify-between border-b border-line px-3 py-2">
-              <p className="text-[12px] font-medium text-ink">
-                Possible Match #{item.matched_item_id}
-              </p>
-              <span className="text-[11px] text-ink-soft">Suggested match</span>
+              <p className="text-[12px] font-medium text-ink">Suggested matches</p>
+              <span className="text-[11px] text-ink-soft">v2 similarity</span>
             </div>
             <div className="px-3 py-2.5">
               {matchesLoading ? (
-                <p className="text-[12px] text-ink-soft">Loading match…</p>
+                <p className="text-[12px] text-ink-soft">Finding possible matches…</p>
               ) : matches.length === 0 ? (
-                <p className="text-[12px] text-ink-soft">Match details are not available.</p>
+                <p className="text-[12px] text-ink-soft">No suggested matches are available for this report.</p>
               ) : (
                 matches.map((m) => (
                   <div key={m.id} className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                       <StatusBadge type={m.type} status={m.status} />
-                      <span className="text-[13px] font-medium text-ink">{m.title}</span>
+                      <span className="min-w-0 flex-1 text-[13px] font-medium text-ink">{m.title}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-accent">{Number(m.match_score || 0).toFixed(0)}%</span>
                     </div>
                     <p className="text-[12px] text-ink-soft">
                       {m.location_name || 'No location given'}
-                      {m.match_reason ? ` · ${m.match_reason}` : ''}
+                      {m.match_reason ? ` · ${m.match_reason}` : ' · Similar report details'}
                     </p>
                     {onSwitchItem && (
                       <button
                         type="button"
                         onClick={() => onSwitchItem(m.id)}
-                        className="self-start text-[12px] font-medium text-ink underline hover:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+                        className="inline-flex min-h-11 items-center self-start text-[12px] font-medium text-ink underline hover:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
                       >
                         View matched report
                       </button>
