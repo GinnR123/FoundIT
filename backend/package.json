@@ -7,7 +7,7 @@
     "start": "node --dns-result-order=ipv4first src/server.js",
     "dev": "node --dns-result-order=ipv4first --watch --watch-path=src src/server.js",
     "etl": "node src/services/etlService.js",
-    "test": "node --test tests/backend.test.js"
+    "test": "node --test tests/backend.test.js tests/uploadAndAi.test.js"
   },
   "keywords": [],
   "author": "",
@@ -16,11 +16,13 @@
   "dependencies": {
     "@google/genai": "^3.6.1",
     "bcrypt": "^6.0.0",
+    "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "google-auth-library": "^11.3.4",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "mysql2": "^3.24.6"
   }
 }
