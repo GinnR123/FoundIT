@@ -2,6 +2,35 @@
 
 This file records changes made to project files during Codex work. New entries are added whenever project files are modified, added, or removed.
 
+## 2026-12-10
+
+### Report form and Insights
+
+- Reworked the report dialog into clearer sections, moved the title ahead of the description, and added a full-screen map option for precise pin placement.
+- Added broad report area types and generalized area analytics. Insights now uses compact bars, includes zero-count weekdays, explains that the resolved rate does not confirm item recovery, and combines area groups with fewer than three reports into a privacy-preserving “Other / hidden groups” row.
+- Updated warehouse ETL to carry area type into analytics and exclude soft-deleted reports; refresh the warehouse to include report changes in Insights.
+- Centralized user-facing category names and added Clothing & accessories while preserving compatibility with existing stored category values.
+
+### Owner report management
+
+- Added owner/admin report editing and soft deletion. Deleted items are hidden from feed results and removed from warehouse facts during ETL refresh.
+- Added an existing-database migration for the `deleted_at` field.
+- Added an edit dialog and owner/admin actions in report details; delete requires confirmation.
+- Editing is limited to report text, category, location name, broad area type, and contact settings; image and map coordinates are not editable in the current dialog.
+
+### Category labels
+
+- Added familiar category labels and a Clothing & accessories option, shared by report creation, feed filters, and Insights. Existing stored category values remain valid.
+
+### Cleanup and safety
+
+- Removed the Sample accounts shortcuts from the sign-in dialog because their hardcoded credentials did not match the SQL seed users.
+- Restricted localStorage mock API fallbacks to Vite development mode so production never silently accepts mock sign-ins or saves reports only in the browser.
+- Removed unreferenced Vite starter SVG assets; retained project docs, test evidence, synthetic seed data, and the unused custom hero image pending confirmation that it is disposable.
+- Updated the browser page title and README to reflect the current app and area-type report field.
+- Polished navbar utility links and signed-in profile alignment, simplified the Terms & Privacy dialog, and refined sign-in/register layout and Google button language/shape.
+- Declared k6's injected `__ENV` global so the existing performance script passes the project-wide ESLint scan.
+
 ## 2026-12-02
 
 ### Project guidance

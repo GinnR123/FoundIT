@@ -13,7 +13,7 @@ const getInsights = async () => {
   const total_reports = Number(totalsRows[0].total_reports || 0);
   const open_count = Number(totalsRows[0].open_count || 0);
   const resolved_count = Number(totalsRows[0].resolved_count || 0);
-  const recovery_rate_percent = total_reports > 0
+  const resolved_rate_percent = total_reports > 0
     ? Number(((resolved_count / total_reports) * 100).toFixed(2))
     : 0;
 
@@ -35,20 +35,25 @@ const getInsights = async () => {
     found_count: Number(r.found_count || 0)
   }));
 
-  // 3. Top locations query
+  // 3. Generalized areas. Suppress groups with fewer than three reports.
   const [locRows] = await db.query(`
     SELECT
-      l.location_name,
-      SUM(f.report_count) AS report_count
-    FROM dw_fact_item_reports f
-    JOIN dw_dim_location l ON f.location_key = l.location_key
-    GROUP BY l.location_name
+      CASE WHEN area_count < 3 THEN 'HIDDEN' ELSE area_type END AS area_type,
+      SUM(area_count) AS report_count
+    FROM (
+      SELECT
+        COALESCE(l.zone_group, 'OTHER') AS area_type,
+        SUM(f.report_count) AS area_count
+      FROM dw_fact_item_reports f
+      JOIN dw_dim_location l ON f.location_key = l.location_key
+      GROUP BY l.zone_group
+    ) grouped_areas
+    GROUP BY CASE WHEN area_count < 3 THEN 'HIDDEN' ELSE area_type END
     ORDER BY report_count DESC
-    LIMIT 5
   `);
 
-  const top_locations = locRows.map(r => ({
-    location_name: r.location_name,
+  const area_types = locRows.map(r => ({
+    area_type: r.area_type,
     report_count: Number(r.report_count || 0)
   }));
 
@@ -63,12 +68,11 @@ const getInsights = async () => {
   `);
 
   const dayOrder = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const by_day_of_week = dowRows
-    .map(r => ({
-      day_of_week: r.day_of_week,
-      report_count: Number(r.report_count || 0)
-    }))
-    .sort((a, b) => dayOrder.indexOf(a.day_of_week) - dayOrder.indexOf(b.day_of_week));
+  const countsByDay = new Map(dowRows.map(r => [r.day_of_week, Number(r.report_count || 0)]));
+  const by_day_of_week = dayOrder.map(day_of_week => ({
+    day_of_week,
+    report_count: countsByDay.get(day_of_week) || 0
+  }));
 
   // 5. By month query
   const [monthRows] = await db.query(`
@@ -113,10 +117,10 @@ const getInsights = async () => {
       total_reports,
       open_count,
       resolved_count,
-      recovery_rate_percent
+      resolved_rate_percent
     },
     by_category,
-    top_locations,
+    area_types,
     by_day_of_week,
     by_month,
     by_year,

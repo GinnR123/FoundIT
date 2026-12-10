@@ -1,6 +1,5 @@
 import { Search } from 'lucide-react'
-
-const CATEGORIES = ['Wallet / Bag', 'ID / Document', 'Gadget', 'Keys', 'Pet', 'Other']
+import { CATEGORIES } from '../data/categories'
 
 export default function FilterBar({ query, onQueryChange, category, onCategoryChange }) {
   return (
@@ -29,19 +28,19 @@ export default function FilterBar({ query, onQueryChange, category, onCategoryCh
         >
           All
         </button>
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.map(({ value, label }) => (
           <button
-            key={c}
+            key={value}
             type="button"
-            aria-pressed={category === c}
-            onClick={() => onCategoryChange(c)}
+            aria-pressed={category === value}
+            onClick={() => onCategoryChange(value)}
             className={`min-h-11 rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5 ${
-              category === c
+              category === value
                 ? 'border-line-strong bg-elevated text-ink'
                 : 'border-line bg-surface text-ink-soft hover:border-line-strong'
             }`}
           >
-            {c}
+            {label}
           </button>
         ))}
       </div>

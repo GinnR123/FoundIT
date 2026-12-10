@@ -1,7 +1,7 @@
 const db = require('../config/db');
 
 const getAllItems = async (user) => {
-  const [rows] = await db.query('SELECT * FROM items ORDER BY created_at DESC');
+  const [rows] = await db.query('SELECT * FROM items WHERE deleted_at IS NULL ORDER BY created_at DESC');
   return rows.map(item => ({
     ...item,
     contact_info: (user && (Number(user.id) === Number(item.user_id) || user.role === 'ADMIN')) || item.contact_public === 1 || item.contact_public === true
@@ -22,6 +22,7 @@ const createItem = async (data, userId) => {
     description,
     category,
     location_name,
+    area_type,
     contact_info,
     contact_public = false,
     latitude = null,
@@ -33,8 +34,8 @@ const createItem = async (data, userId) => {
 
   const [result] = await db.query(
     `INSERT INTO items
-     (user_id, full_name, contact_info, contact_public, type, title, description, category, location_name, latitude, longitude, image_url, image_public_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     (user_id, full_name, contact_info, contact_public, type, title, description, category, location_name, area_type, latitude, longitude, image_url, image_public_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       userId,
       full_name,
@@ -45,6 +46,7 @@ const createItem = async (data, userId) => {
       description,
       category,
       location_name,
+      area_type,
       latitude !== undefined && latitude !== '' ? Number(latitude) : null,
       longitude !== undefined && longitude !== '' ? Number(longitude) : null,
       image_url,
@@ -69,13 +71,54 @@ const resolveItem = async (id, user) => {
     throw err;
   }
 
-  await db.query('UPDATE items SET status = ? WHERE id = ?', ['RESOLVED', id]);
+  await db.query('UPDATE items SET status = ? WHERE id = ? AND deleted_at IS NULL', ['RESOLVED', id]);
   return getItemById(id);
+};
+
+const updateItem = async (id, user, data) => {
+  const item = await getItemById(id);
+  if (!item || item.deleted_at) {
+    const err = new Error('Item not found');
+    err.status = 404;
+    throw err;
+  }
+  if (Number(user.id) !== Number(item.user_id) && user.role !== 'ADMIN') {
+    const err = new Error('Forbidden');
+    err.status = 403;
+    throw err;
+  }
+
+  await db.query(
+    `UPDATE items SET title = ?, description = ?, category = ?, location_name = ?, area_type = ?,
+     contact_info = ?, contact_public = ?, latitude = ?, longitude = ? WHERE id = ?`,
+    [data.title.trim(), data.description.trim(), data.category, data.location_name.trim(), data.area_type,
+      data.contact_info.trim(), data.contact_public ? 1 : 0,
+      data.latitude == null || data.latitude === '' ? null : Number(data.latitude),
+      data.longitude == null || data.longitude === '' ? null : Number(data.longitude), id]
+  );
+  return getItemById(id);
+};
+
+const deleteItem = async (id, user) => {
+  const item = await getItemById(id);
+  if (!item || item.deleted_at) {
+    const err = new Error('Item not found');
+    err.status = 404;
+    throw err;
+  }
+  if (Number(user.id) !== Number(item.user_id) && user.role !== 'ADMIN') {
+    const err = new Error('Forbidden');
+    err.status = 403;
+    throw err;
+  }
+  await db.query('UPDATE items SET deleted_at = NOW() WHERE id = ?', [id]);
 };
 
 module.exports = {
   getAllItems,
   getItemById,
   createItem,
-  resolveItem
+  resolveItem,
+  updateItem,
+  deleteItem
 };

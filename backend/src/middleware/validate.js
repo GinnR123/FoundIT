@@ -12,10 +12,14 @@ const validate = (requiredFields = []) => {
       });
     }
 
-    const { type, email, latitude, longitude } = req.body;
+    const { type, email, latitude, longitude, area_type } = req.body;
 
     if (type && !['LOST', 'FOUND'].includes(type)) {
       return res.status(400).json({ error: "Invalid type. Must be 'LOST' or 'FOUND'" });
+    }
+
+    if (area_type && !['ACADEMIC', 'DINING', 'RECREATION', 'OUTDOOR', 'OTHER'].includes(area_type)) {
+      return res.status(400).json({ error: 'Invalid area type.' });
     }
 
     if (email) {

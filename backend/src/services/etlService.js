@@ -3,7 +3,8 @@ const db = require('../config/db');
 const runEtl = async () => {
   console.log('Starting ETL process...');
 
-  const [items] = await db.query('SELECT * FROM items');
+  await db.query('DELETE FROM dw_fact_item_reports WHERE source_item_id IN (SELECT id FROM items WHERE deleted_at IS NOT NULL)');
+  const [items] = await db.query('SELECT * FROM items WHERE deleted_at IS NULL');
   let extracted = items.length;
   let rejected = 0;
   let loaded = 0;
@@ -70,11 +71,11 @@ const runEtl = async () => {
     const categoryKey = catRows[0].category_key;
 
     // Load dw_dim_location
-    const zoneGroup = 'Main Campus';
+    const zoneGroup = item.area_type || 'OTHER';
     await db.query(
       `INSERT INTO dw_dim_location (location_name, zone_group)
        VALUES (?, ?)
-       ON DUPLICATE KEY UPDATE location_name = VALUES(location_name)`,
+       ON DUPLICATE KEY UPDATE location_name = VALUES(location_name), zone_group = VALUES(zone_group)`,
       [locationName, zoneGroup]
     );
     const [locRows] = await db.query('SELECT location_key FROM dw_dim_location WHERE location_name = ?', [locationName]);

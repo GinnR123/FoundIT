@@ -4,6 +4,17 @@ import useLeafletMap from '../hooks/useLeafletMap'
 
 const COLOR = { LOST: '#D97706', FOUND: '#059669' }
 
+function distanceKm(a, b) {
+  const radians = (degrees) => (degrees * Math.PI) / 180
+  const latDelta = radians(b.latitude - a.latitude)
+  const lngDelta = radians(b.longitude - a.longitude)
+  const latA = radians(a.latitude)
+  const latB = radians(b.latitude)
+  const haversine = Math.sin(latDelta / 2) ** 2
+    + Math.cos(latA) * Math.cos(latB) * Math.sin(lngDelta / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
+}
+
 function buildPopup(item, onSelect) {
   const el = document.createElement('div')
   el.style.maxWidth = '200px'
@@ -59,11 +70,17 @@ export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectIt
       marker.addTo(layer)
       markers.set(item.id, marker)
     }
-    // Frame pins from any city cleanly; focus flyTo below still wins after this.
+    // Keep the initial view around the newest report instead of zooming out to
+    // every city in the database. Selecting a distant report still flies to it.
     if (withCoords.length > 0) {
+      const newest = withCoords.reduce((latest, item) =>
+        Date.parse(item.created_at) > Date.parse(latest.created_at) ? item : latest
+      )
+      const nearby = withCoords.filter((item) => distanceKm(newest, item) <= 75)
+      const frameItems = nearby.length > 1 ? nearby : [newest]
       map.fitBounds(
-        L.latLngBounds(withCoords.map((it) => [it.latitude, it.longitude])),
-        { padding: [24, 24], maxZoom: 15 }
+        L.latLngBounds(frameItems.map((it) => [it.latitude, it.longitude])),
+        { padding: [32, 32], maxZoom: 14 }
       )
     }
     return () => {

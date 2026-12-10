@@ -1,6 +1,6 @@
 ﻿# FoundIt Project Context
 
-Reviewed: 2026-12-02
+Reviewed: 2026-12-10
 
 This document describes the implementation present in this repository at review time. Dependencies and generated build output are excluded. Never put credentials or secrets here.
 
@@ -23,13 +23,13 @@ FoundIt is a community Lost & Found application. This repository contains a Reac
 - CLAUDE.md: current engineering guide for this full-stack checkout, source styling, contracts, limitations, and verification workflow.
 - package.json, package-lock.json: frontend dependencies and scripts.
 - vite.config.js, eslint.config.js, index.html: Vite, lint, and browser entry.
-- public/: favicon and icon assets.
+- public/: app favicon.
 - src/main.jsx, src/App.jsx, src/index.css: React entry, application state/layout, global styles.
 - src/services/api.js: API client, session handling, localStorage fallback, Finder fallback, geocoding.
 - src/data/mockItems.js: browser demo users and report examples.
 - src/hooks/useLeafletMap.js: shared Leaflet map setup and cleanup.
 - src/components/: Navbar, filters, feed/cards, map, report/detail/auth modals, Finder, Insights, guide, shared Modal.
-- src/assets/: starter assets and hero.png.
+- src/assets/: custom image assets.
 - backend/src/server.js: Express app, CORS, route mounting.
 - backend/src/config/db.js: MySQL connection pool.
 - backend/src/routes/: authRoutes.js, itemRoutes.js, matchRoutes.js, aiRoutes.js, analyticsRoutes.js.
@@ -70,11 +70,17 @@ Partial limitations:
 - Password verification and bcrypt hashing exist, but there is no signed token/session verification middleware. The frontend Bearer value is a user ID. The backend does not enforce owner/admin permission on resolve; the check is only in the UI.
 - GET /api/items returns contact_info publicly. The UI hides it on feed cards but shows it to any signed-in client; this is not an API privacy control.
 - The detail modal requests suggestions only when matched_item_id is already non-null. Open reports without a prefilled match do not automatically show dynamic matches there.
-- UI sample account addresses demo@foundit.app and admin@foundit.app do not match the MySQL seed addresses alex@example.com, bea@example.com, carlo@example.com, and admin@example.com. Browser mock users do use the UI sample addresses.
+- The sign-in dialog no longer exposes sample-account shortcut buttons. The SQL seed remains synthetic for local/demo setup.
 - Offline fallback is partial: getItems returns static mock data when the backend is unreachable, while mutations use localStorage. Insights still requires the API.
 - ETL assigns the constant Main Campus zone_group to every location.
 - Server validation checks required fields, but does not comprehensively validate types, formats, coordinates, or authorization.
 - Root README's XAMPP instructions use MySQL port 3307, while backend/.env.example defaults DB_PORT to 3306. Configure the actual local port.
+
+## 2026-12-10 cleanup update
+
+- Report records now include an `area_type` classification used for generalized Insights; existing databases need `backend/sql/migration_area_type.sql`, then an ETL refresh.
+- Frontend localStorage mock fallbacks are restricted to Vite development mode; production errors surface rather than silently using browser-only data.
+- Sample account shortcuts were removed because their hardcoded credentials did not match the SQL seed.
 
 ## 6. Database structure
 
@@ -176,4 +182,18 @@ This section supersedes older implementation-status and API/environment notes ab
 - Mobile controls use larger tap targets, Leaflet disables wheel/touch zoom on mobile to preserve page scrolling, and a ResizeObserver plus `invalidateSize()` handles map size changes.
 - Verification on 2026-12-09: root `npm run lint` and `npm run build` passed; after the contact visibility update, `backend/npm test` passed all 27 tests. The backend tests emitted Gemini rate-limit fallback logs because the backend environment loaded its configured key.
 - The Google frontend and backend client IDs were checked locally for presence and equality; their values are not recorded here.
+
+## 15. Current implementation update (2026-12-10)
+
+This section supersedes older feature, data-contract, permission, analytics, and fallback descriptions above where they conflict. `README.md` is the setup guide; `PROJECT_UPDATES.md` is the chronological change log.
+
+- Report ownership: authenticated item routes support `PATCH /items/:id` and `DELETE /items/:id`. The backend checks ownership (or ADMIN role); the UI only shows controls to owners/admins. Edits cover title, description, category, location name, area type, and contact settings. Photo and map coordinates are not editable from the dialog.
+- Deletion is soft: `deleted_at` is set, and deleted items are omitted from feed reads. ETL removes their warehouse fact rows on the next run. Existing databases need `backend/sql/migration_report_edit_delete.sql`.
+- The report contract includes `area_type` with ACADEMIC, DINING, RECREATION, OUTDOOR, and OTHER. Existing databases need `backend/sql/migration_area_type.sql`; new databases receive it from `schema.sql`.
+- Insights groups reports by broad area type rather than exact location. Area groups with fewer than three reports are combined into “Other / hidden groups.” It displays a resolved rate, which indicates report status and does not prove recovery. Run backend `npm run etl` to refresh warehouse metrics after reports change.
+- Frontend category display names are centralized in `src/data/categories.js`; Clothing / Accessory is an available category while existing stored category values remain readable.
+- The report form is divided into sections and its map supports a full-screen overlay. Navbar utility links/profile and auth/policy dialogs received layout refinements.
+- Browser mock/localStorage fallback is enabled only in Vite development when the API is unreachable. Production surfaces connection failures instead of silently acting on local demo data. Sample-account shortcuts were removed; SQL seed data remains synthetic and for local/demo use only.
+- Existing database setup may require the one-time `migration_contact_public.sql`, `migration_area_type.sql`, and `migration_report_edit_delete.sql` migrations. Apply only migrations whose columns are absent; afterward run ETL for current Insights.
+- Verification reported for this update: frontend lint and production build passed; backend tests passed 27/27. Gemini fallback/rate-limit log output was observed during backend tests. Re-run checks before merging/pushing if files change after this review.
 

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, MapPin, ShieldAlert, ImageOff } from 'lucide-react'
+import { CheckCircle2, MapPin, ShieldAlert, ImageOff, Pencil, Trash2 } from 'lucide-react'
 import Modal from './Modal'
-import { getPossibleMatches, resolveItem } from '../services/api'
+import EditReportModal from './EditReportModal'
+import { deleteItem, getPossibleMatches, resolveItem } from '../services/api'
 import { StatusBadge } from './ItemCard'
 
-export default function ItemDetailModal({ item, session, onClose, onResolved, onSwitchItem }) {
+export default function ItemDetailModal({ item, session, onClose, onResolved, onUpdated, onDeleted, onSwitchItem }) {
   const [resolving, setResolving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [error, setError] = useState(null)
   const [matchState, setMatchState] = useState({ itemId: null, matches: [] })
   const matches = matchState.itemId === item.id ? matchState.matches : []
@@ -14,6 +17,20 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
   const isOwner = session && Number(session.id) === Number(item.user_id)
   const isAdmin = session && String(session.role).toUpperCase() === 'ADMIN'
   const canResolve = (isOwner || isAdmin) && item.status === 'OPEN'
+  const canManage = isOwner || isAdmin
+
+  async function handleDelete() {
+    if (!canManage || deleting || !window.confirm('Delete this report? It will be removed from the feed and Insights.')) return
+    setDeleting(true)
+    setError(null)
+    try {
+      await deleteItem(item.id)
+      onDeleted(item.id)
+    } catch (e) {
+      setError(e.message || 'Could not delete this report')
+      setDeleting(false)
+    }
+  }
 
   async function handleResolve() {
     if (!canResolve || resolving) return
@@ -44,6 +61,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
   }, [item.id, item.status])
 
   return (
+    <>
     <Modal title="Item Details" onClose={onClose}>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
         <div className="flex items-center gap-2">
@@ -124,6 +142,13 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
           </p>
         )}
 
+        {canManage && (
+          <div className="mt-4 flex gap-2">
+            <button type="button" onClick={() => setEditing(true)} className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm text-ink hover:bg-paper"><Pencil size={15} aria-hidden="true" />Edit report</button>
+            <button type="button" onClick={handleDelete} disabled={deleting} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-lost/40 px-3 text-sm text-lost hover:bg-lost-bg disabled:opacity-60"><Trash2 size={15} aria-hidden="true" />{deleting ? 'Deleting…' : 'Delete'}</button>
+          </div>
+        )}
+
         {canResolve && (
           <button
             type="button"
@@ -179,5 +204,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
         )}
       </div>
     </Modal>
+    {editing && <EditReportModal item={item} onClose={() => setEditing(false)} onSaved={(updated) => { onUpdated(updated); setEditing(false) }} />}
+    </>
   )
 }

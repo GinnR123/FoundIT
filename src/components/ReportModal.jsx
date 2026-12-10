@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { Crosshair, LocateFixed, MapPin, ImagePlus, Crop, Trash2 } from 'lucide-react'
+import { Crosshair, LocateFixed, MapPin, ImagePlus, Crop, Trash2, Maximize2, Minimize2 } from 'lucide-react'
 import Modal from './Modal'
 import { createItem, geocodeLocation, scanImage, uploadImage } from '../services/api'
 import useLeafletMap from '../hooks/useLeafletMap'
+import { CATEGORIES } from '../data/categories'
 
-const CATEGORIES = ['Wallet / Bag', 'ID / Document', 'Gadget', 'Keys', 'Pet', 'Other']
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PRIVACY_DISCLAIMER = 'Automated scanning can miss sensitive information. Review your photo before submitting and avoid posting IDs, addresses, or private documents.'
@@ -14,8 +14,9 @@ const EMPTY_FORM = {
   type: 'LOST',
   title: '',
   description: '',
-  category: CATEGORIES[0],
+  category: CATEGORIES[0].value,
   location_name: '',
+  area_type: '',
   contact_info: '',
   contact_public: false,
   latitude: undefined,
@@ -34,9 +35,24 @@ export default function ReportModal({ onClose, onCreated }) {
   const [scanBusy, setScanBusy] = useState(false)
   const [scanError, setScanError] = useState(false)
   const [sensitiveConfirmed, setSensitiveConfirmed] = useState(false)
+  const [mapExpanded, setMapExpanded] = useState(false)
   const fileInputRef = useRef(null)
-  const { containerRef, mapRef } = useLeafletMap({ invalidateOnMount: true })
+  const { containerRef, mapRef, invalidateSize } = useLeafletMap({ center: [7.07, 125.61], zoom: 14, invalidateOnMount: true })
   const pickerMarkerRef = useRef(null)
+
+  useEffect(() => {
+    if (!mapExpanded) return undefined
+    const previousOverflow = document.body.style.overflow
+    const onKeyDown = (event) => { if (event.key === 'Escape') setMapExpanded(false) }
+    window.addEventListener('keydown', onKeyDown)
+    document.body.style.overflow = 'hidden'
+    invalidateSize()
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      invalidateSize()
+    }
+  }, [mapExpanded, invalidateSize])
 
   useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview) }, [photoPreview])
 
@@ -185,6 +201,7 @@ export default function ReportModal({ onClose, onCreated }) {
     if (!form.title.trim()) next.title = 'Title is required.'
     if (!form.description.trim()) next.description = 'Description is required.'
     if (!form.location_name.trim()) next.location_name = 'Location or landmark is required.'
+    if (!form.area_type) next.area_type = 'Select the general area type.'
     if (!form.contact_info.trim()) next.contact_info = 'Contact information is required.'
     if (form.latitude != null && form.longitude != null) {
       const { latitude, longitude } = form
@@ -212,6 +229,7 @@ export default function ReportModal({ onClose, onCreated }) {
         title: form.title.trim(),
         description: form.description.trim(),
         location_name: form.location_name.trim(),
+        area_type: form.area_type,
         contact_info: form.contact_info.trim(),
         latitude: form.latitude ?? null,
         longitude: form.longitude ?? null,
@@ -234,6 +252,7 @@ export default function ReportModal({ onClose, onCreated }) {
     <Modal title="Report an Item" onClose={onClose} wide>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-soft">Item details</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="r-type" className={labelCls}>Report type</label>
@@ -245,21 +264,9 @@ export default function ReportModal({ onClose, onCreated }) {
           <div>
             <label htmlFor="r-category" className={labelCls}>Category</label>
             <select id="r-category" value={form.category} onChange={(e) => set('category', e.target.value)} className={`mt-1 ${inputCls}`}>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
           </div>
-        </div>
-
-        <div className="mt-3">
-          <label htmlFor="r-desc" className={labelCls}>Description</label>
-          <textarea
-            id="r-desc" rows={3} value={form.description}
-            onChange={(e) => set('description', e.target.value)}
-            placeholder="What it looks like, when it was lost or found, any identifying details"
-            aria-invalid={!!errors.description}
-            className={`mt-1 w-full rounded-md border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink ${errors.description ? 'border-lost' : 'border-line'}`}
-          />
-          {errors.description && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.description}</p>}
         </div>
 
         <div className="mt-3">
@@ -274,6 +281,19 @@ export default function ReportModal({ onClose, onCreated }) {
           {errors.title && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.title}</p>}
         </div>
 
+        <div className="mt-3">
+          <label htmlFor="r-desc" className={labelCls}>Description</label>
+          <textarea
+            id="r-desc" rows={3} value={form.description}
+            onChange={(e) => set('description', e.target.value)}
+            placeholder="What it looks like, when it was lost or found, any identifying details"
+            aria-invalid={!!errors.description}
+            className={`mt-1 w-full rounded-md border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent ${errors.description ? 'border-lost' : 'border-line'}`}
+          />
+          {errors.description && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.description}</p>}
+        </div>
+
+        <p className="mb-2 mt-6 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-soft">Location</p>
         <div className="mt-3">
           <label htmlFor="r-location" className={labelCls}>Location or landmark</label>
           <div className="mt-1 flex gap-2">
@@ -304,6 +324,27 @@ export default function ReportModal({ onClose, onCreated }) {
           {errors.location_name && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.location_name}</p>}
         </div>
 
+        <div className="mt-3">
+          <label htmlFor="r-area-type" className={labelCls}>General area type</label>
+          <select
+            id="r-area-type"
+            value={form.area_type}
+            onChange={(e) => set('area_type', e.target.value)}
+            aria-invalid={!!errors.area_type}
+            className={`mt-1 ${inputCls} ${errors.area_type ? 'border-lost' : ''}`}
+          >
+            <option value="">Choose a broad area</option>
+            <option value="ACADEMIC">Academic area</option>
+            <option value="DINING">Food and dining</option>
+            <option value="RECREATION">Recreation and sports</option>
+            <option value="OUTDOOR">Outdoor area</option>
+            <option value="OTHER">Other area</option>
+          </select>
+          <p className="mt-1 text-[11px] text-ink-soft">This broad category is used for anonymous community trends.</p>
+          {errors.area_type && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.area_type}</p>}
+        </div>
+
+        <p className="mb-2 mt-6 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-soft">Contact and photo</p>
         <div className="mt-3">
           <label htmlFor="r-contact" className={labelCls}>Contact information</label>
           <input
@@ -339,9 +380,19 @@ export default function ReportModal({ onClose, onCreated }) {
         </div>
 
         <div className="mt-3">
-          <span className={labelCls}>Pin the spot (optional)</span>
-          <div className="mt-1 h-52 overflow-hidden rounded-md border border-line">
-            <div ref={containerRef} className="h-full w-full" />
+          <div className="flex items-center justify-between gap-3">
+            <span className={labelCls}>Pin the spot <span className="font-normal text-ink-soft">(optional)</span></span>
+            {!mapExpanded && <button type="button" onClick={() => setMapExpanded(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Maximize2 size={13} aria-hidden="true" />Full-screen map</button>}
+          </div>
+          <p className="mt-1 text-[11px] text-ink-soft">Click the map to place a pin. Use the full-screen view for more precise placement.</p>
+          <div className={mapExpanded ? 'fixed inset-3 z-[1100] flex flex-col rounded-2xl border border-line-strong bg-paper p-3 shadow-2xl sm:inset-6 sm:p-5' : 'mt-2 h-44 overflow-hidden rounded-xl border border-line sm:h-52'} role={mapExpanded ? 'dialog' : undefined} aria-modal={mapExpanded ? 'true' : undefined} aria-label={mapExpanded ? 'Full-screen report location map' : undefined}>
+            {mapExpanded && <div className="mb-3 flex shrink-0 items-center justify-between gap-4 border-b border-line pb-3">
+              <div><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Location picker</p><p className="mt-1 text-sm text-ink">Click to place or move the report pin</p></div>
+              <button type="button" onClick={() => setMapExpanded(false)} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Minimize2 size={15} aria-hidden="true" />Close map</button>
+            </div>}
+            <div className={mapExpanded ? 'min-h-0 flex-1 overflow-hidden rounded-xl border border-line' : 'h-full'}>
+              <div ref={containerRef} className="h-full w-full" />
+            </div>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button

@@ -80,6 +80,15 @@ export default function App() {
     setSelectedItemId(null)
   }
 
+  function handleUpdated(updated) {
+    setItems((list) => list.map((it) => (it.id === updated.id ? updated : it)))
+  }
+
+  function handleDeleted(id) {
+    setItems((list) => list.filter((it) => it.id !== id))
+    setSelectedItemId(null)
+  }
+
   function handleCreated(item) {
     setItems((list) => [item, ...list])
     setOpenModal(null)
@@ -115,7 +124,7 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
+      <main className="mx-auto w-full max-w-screen-2xl flex-1 px-4 py-5 sm:px-6 lg:px-8">
         {view === 'finder' ? (
           <Finder items={items} onSelectItem={handleSelectItem} />
         ) : view === 'insights' ? (
@@ -142,7 +151,7 @@ export default function App() {
           </p>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,60fr)_minmax(0,40fr)]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,58fr)_minmax(400px,42fr)]">
           <div className="flex flex-col gap-3">
             <FilterBar
               query={query}
@@ -178,7 +187,7 @@ export default function App() {
 
           <div className={mapExpanded
             ? 'fixed inset-3 z-[60] flex flex-col rounded-xl border border-line-strong bg-paper p-3 shadow-2xl sm:inset-6 sm:p-4'
-            : 'lg:sticky lg:top-[76px] lg:h-[calc(100vh-96px)]'}
+            : 'lg:sticky lg:top-20 lg:h-[min(72vh,680px)]'}
             role={mapExpanded ? 'dialog' : undefined}
             aria-modal={mapExpanded ? 'true' : undefined}
             aria-label={mapExpanded ? 'Expanded reports map' : undefined}
@@ -233,7 +242,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-line bg-surface py-3">
-        <div className="mx-auto max-w-7xl px-4 text-[11px] text-ink-soft sm:px-6">
+        <div className="mx-auto max-w-screen-2xl px-4 text-[11px] text-ink-soft sm:px-6 lg:px-8">
           FoundIt Lost &amp; Found · Sign-in and contact access are limited in this pilot.
           {' '}Map data &copy; OpenStreetMap contributors.
           {' '}<button type="button" onClick={() => setOpenModal('policies')} className="ml-2 min-h-11 underline underline-offset-2 hover:text-ink">Terms &amp; Privacy</button>
@@ -260,6 +269,8 @@ export default function App() {
           session={session}
           onClose={() => setSelectedItemId(null)}
           onResolved={handleResolved}
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
           onSwitchItem={setSelectedItemId}
         />
       )}

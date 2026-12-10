@@ -1,6 +1,4 @@
 // Demo-only starter data. Matches the MySQL schema field names exactly.
-export const CATEGORIES = ['Wallet / Bag', 'ID / Document', 'Gadget', 'Keys', 'Pet', 'Other']
-
 export const MOCK_USERS = [
   { id: 1, full_name: 'Community Member', email: 'demo@foundit.app', role: 'user' },
   { id: 2, full_name: 'Administrator', email: 'admin@foundit.app', role: 'admin' },

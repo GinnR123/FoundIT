@@ -33,10 +33,12 @@ async function fetchJSON(url, options = {}) {
     error.data = data
     throw error
   }
+  if (res.status === 204) return null
   return res.json()
 }
 
 const isNetworkFailure = (error) => error instanceof TypeError
+const canUseMockFallback = (error) => import.meta.env.DEV && isNetworkFailure(error)
 
 // Mock fallback (used when backend is unreachable)
 const ITEMS_KEY = 'foundit.items'
@@ -75,7 +77,7 @@ function parseDatePhrase(text) {
 
 export async function getItems() {
   try { return await fetchJSON(`${API_BASE}/items`) } catch (error) {
-    if (!isNetworkFailure(error)) throw error
+    if (!canUseMockFallback(error)) throw error
     return MOCK_ITEMS
   }
 }
@@ -87,7 +89,7 @@ export async function createItem(payload) {
       body: JSON.stringify(payload)
     })
   } catch (error) {
-    if (!isNetworkFailure(error)) throw error
+    if (!canUseMockFallback(error)) throw error
     seed()
     await delay(400)
     const items = readJSON(ITEMS_KEY, [])
@@ -118,7 +120,7 @@ export async function resolveItem(id) {
   try {
     return await fetchJSON(`${API_BASE}/items/${id}/resolve`, { method: 'PATCH' })
   } catch (error) {
-    if (!isNetworkFailure(error)) throw error
+    if (!canUseMockFallback(error)) throw error
     seed()
     await delay(200)
     const items = readJSON(ITEMS_KEY, [])
@@ -131,11 +133,22 @@ export async function resolveItem(id) {
   }
 }
 
+export async function updateItem(id, payload) {
+  return fetchJSON(`${API_BASE}/items/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteItem(id) {
+  return fetchJSON(`${API_BASE}/items/${id}`, { method: 'DELETE' })
+}
+
 export async function getPossibleMatches(itemId) {
   try {
     return await fetchJSON(`${API_BASE}/items/${itemId}/matches?algo=v2`)
   } catch (error) {
-    if (!isNetworkFailure(error)) throw error
+    if (!canUseMockFallback(error)) throw error
     seed()
     await delay(200)
     const items = readJSON(ITEMS_KEY, []).filter(isValidItem)
@@ -159,7 +172,7 @@ export async function loginUser(email, password) {
     const result = await fetchJSON(`${API_BASE}/auth/login`, { method: 'POST', body: JSON.stringify({ email, password }) })
     return persistSession(result)
   } catch (error) {
-    if (!isNetworkFailure(error)) throw error
+    if (!canUseMockFallback(error)) throw error
     seed()
     await delay(400)
     const users = readJSON(USERS_KEY, [])
@@ -176,7 +189,7 @@ export async function registerUser(full_name, email, password) {
     const result = await fetchJSON(`${API_BASE}/auth/register`, { method: 'POST', body: JSON.stringify({ full_name, email, password, policyVersion: POLICY_VERSION }) })
     return persistSession(result)
   } catch (error) {
-    if (!isNetworkFailure(error)) throw error
+    if (!canUseMockFallback(error)) throw error
     seed()
     await delay(400)
     const users = readJSON(USERS_KEY, [])
@@ -213,7 +226,7 @@ export async function searchFinder(query, dateRange = {}) {
   try {
     return await fetchJSON(`${API_BASE}/ai/search`, { method: 'POST', body: JSON.stringify({ query, dateRange }) })
   } catch (error) {
-    if (!isNetworkFailure(error)) throw error
+    if (!canUseMockFallback(error)) throw error
     seed()
     await delay(300)
     const open = readJSON(ITEMS_KEY, []).filter((it) => it.status === 'OPEN')

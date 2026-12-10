@@ -55,13 +55,17 @@ mysql -h 127.0.0.1 -P 3307 -u root -p < sql\seed.sql
 
 Use your configured MySQL port and account. Omit `-p` only when the account has no password. `schema.sql` creates `foundit_db` and the tables, including the `contact_public` report setting. Seed data is synthetic; do not import it repeatedly into an existing database unless you intend to add/reset demo records.
 
-For an existing database created before `contact_public` was added, apply this migration once:
+For an existing database, apply each migration that has not already been applied. These commands are one-time operations; skip a migration if its column already exists:
 
 ```bat
 mysql -h 127.0.0.1 -P 3307 -u root -p < sql\migration_contact_public.sql
+mysql -h 127.0.0.1 -P 3307 -u root -p < sql\migration_area_type.sql
+mysql -h 127.0.0.1 -P 3307 -u root -p < sql\migration_report_edit_delete.sql
 ```
 
-Skip the migration if `items.contact_public` already exists. It defaults to `0`, so existing reports remain private. Then populate or refresh the Insights warehouse:
+`migration_contact_public.sql` adds the owner-controlled public contact setting. `migration_area_type.sql` adds the broad area classification used by report forms and generalized Insights. `migration_report_edit_delete.sql` adds `deleted_at` for soft deletion. Fresh databases get these columns from `schema.sql`. A soft-deleted report stays in the operational database but is excluded from feed results and from warehouse totals after ETL refresh.
+
+The contact setting defaults to private for existing reports. Seed accounts and reports are synthetic local/demo data; do not use the published demo passwords on a public deployment. Then populate or refresh the Insights warehouse:
 
 ```powershell
 npm run etl
@@ -93,10 +97,16 @@ Open `http://localhost:5173`.
 - JWT-based email/password login and optional Google sign-in
 - Terms & Privacy views and required policy acceptance during registration
 - Owner/admin resolve permissions and owner-controlled public contact visibility
+- Owner/admin report editing and soft deletion (deleted rows remain in MySQL)
+- Owners/admins can edit report text, category, location, broad area type, and contact visibility; editing photos or map coordinates is not supported in the edit dialog
 - Optional report photos with Cloudinary upload and AI sensitive-content warnings
 - `v2` match suggestions for open reports
 - Finder search with deterministic keyword fallback
 - Generalized Insights from warehouse aggregates, including refresh time and optional month/year views
+- Broad area-type analytics; exact report locations remain available for map display but are not shown in the Insights breakdown
+- Insights groups broad area types and combines groups with fewer than three reports into a privacy-preserving “Other / hidden groups” row; refresh the warehouse after report changes
+- Report categories use consistent user-facing labels, including Clothing & accessories; legacy stored category values remain supported
+- The report form groups fields by purpose and includes an expanded full-screen map option for pin placement
 
 Contact visibility is private by default. When an owner selects **Show this contact information publicly**, anyone who can view that report can see its contact details. Otherwise, only the report owner and administrators can see them. If a finder cannot see contact details, they can submit a FOUND report so the owner can follow up if the reports match.
 
@@ -120,7 +130,9 @@ All routes are under `/api`:
 - `POST /auth/login` — `{ email, password }`; returns `{ token, user }`.
 - `POST /auth/google` — `{ idToken, policyVersion? }`; first-time users must accept the policy.
 - `GET /items` — reports, with contact details returned only to authorized viewers or when the owner opted into public visibility.
-- `POST /items` — authenticated report creation; accepts `contact_public`, optional coordinates, and image metadata.
+- `POST /items` — authenticated report creation; accepts `area_type`, `contact_public`, optional coordinates, and image metadata.
+- `PATCH /items/:id` — owner/admin report edits.
+- `DELETE /items/:id` — owner/admin soft delete.
 - `PATCH /items/:id/resolve` — owner/admin only.
 - `GET /items/:id/matches?algo=v2` — suggested open opposite-type reports with scores and reasons.
 - `POST /uploads/image` — authenticated multipart upload with field `image`; returns Cloudinary `image_url` and `image_public_id`.
@@ -128,7 +140,9 @@ All routes are under `/api`:
 - `POST /ai/search` — Finder search using `{ query, dateRange }`.
 - `GET /analytics/insights` — generalized warehouse aggregates and `last_refreshed_at`.
 
-The item response uses snake_case fields: `id`, `user_id`, `full_name`, `contact_info`, `contact_public`, `type`, `title`, `description`, `category`, `location_name`, `latitude`, `longitude`, `status`, `matched_item_id`, `image_url`, `image_public_id`, and `created_at`.
+The item response uses snake_case fields: `id`, `user_id`, `full_name`, `contact_info`, `contact_public`, `type`, `title`, `description`, `category`, `location_name`, `area_type`, `latitude`, `longitude`, `status`, `matched_item_id`, `image_url`, `image_public_id`, and `created_at`.
+
+Local mock data is only used by the frontend development server when the API cannot be reached. Production deployments surface API connection errors instead of silently accepting mock logins or storing reports only in the browser.
 
 ## Checks
 
@@ -149,6 +163,6 @@ Refresh Insights data after new reports by running `npm run etl` from `backend/`
 
 ## Notes
 
-- The frontend keeps a localStorage/demo fallback for some network failures. Use synthetic data for demos and review errors from HTTP responses.
+- Development mode can show synthetic browser data if the API is unreachable. This fallback is disabled in production; use synthetic data for demos and review API errors.
 - Contact visibility is an owner choice; public means visible to anyone viewing the report.
 - AI photo checks are advisory and do not guarantee that a photo is free of sensitive information.

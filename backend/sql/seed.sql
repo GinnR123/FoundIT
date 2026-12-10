@@ -61,3 +61,13 @@ INSERT INTO items
 -- Reset auto-increment counters past the seeded ids
 ALTER TABLE users  AUTO_INCREMENT = 5;
 ALTER TABLE items  AUTO_INCREMENT = 33;
+
+-- Give seeded locations broad, non-specific area groupings for Insights.
+UPDATE items
+SET area_type = CASE
+  WHEN LOWER(location_name) REGEXP 'library|classroom|lecture|lab|department|building|chapel|dorm|campus|school|university' THEN 'ACADEMIC'
+  WHEN LOWER(location_name) REGEXP 'cafeteria|food|dining|restaurant|canteen|cafe|mall' THEN 'DINING'
+  WHEN LOWER(location_name) REGEXP 'sports|gym|court|stadium|field|pool|recreation' THEN 'RECREATION'
+  WHEN LOWER(location_name) REGEXP 'park|garden|gate|street|road|plaza|outdoor' THEN 'OUTDOOR'
+  ELSE 'OTHER'
+END;
