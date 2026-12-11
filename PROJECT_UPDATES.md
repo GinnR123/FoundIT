@@ -2,6 +2,13 @@
 
 This file records changes made to project files during Codex work. New entries are added whenever project files are modified, added, or removed.
 
+## 2026-12-11
+
+### Cross-tab report freshness
+
+- The Lost & Found feed reloads reports when its browser tab regains focus and polls every 15 seconds while visible, so edits/deletions made from another account appear without a manual page reload.
+- Transient refresh failures preserve the current feed and show that an automatic retry will happen.
+
 ## 2026-12-10
 
 ### Report form and Insights

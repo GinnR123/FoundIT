@@ -28,11 +28,33 @@ export default function App() {
   const [loadError, setLoadError] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
 
-  useEffect(() => {
-    getItems()
-      .then(setItems)
-      .catch(() => setLoadError('Could not load reports. Refresh the page to try again.'))
+  const refreshItems = useCallback(async () => {
+    try {
+      const latestItems = await getItems()
+      setItems(latestItems)
+      setLoadError(null)
+    } catch {
+      setLoadError('Could not refresh reports. The app will try again automatically.')
+    }
   }, [])
+
+  useEffect(() => {
+    const initialRefreshId = window.setTimeout(refreshItems, 0)
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refreshItems()
+    }
+    const intervalId = window.setInterval(refreshWhenVisible, 15_000)
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+
+    return () => {
+      window.clearTimeout(initialRefreshId)
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [refreshItems])
 
   useEffect(() => {
     if (!mapExpanded) return

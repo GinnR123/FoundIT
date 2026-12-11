@@ -1,6 +1,6 @@
 ﻿# FoundIt Project Context
 
-Reviewed: 2026-12-10
+Reviewed: 2026-12-11
 
 This document describes the implementation present in this repository at review time. Dependencies and generated build output are excluded. Never put credentials or secrets here.
 
@@ -196,4 +196,9 @@ This section supersedes older feature, data-contract, permission, analytics, and
 - Browser mock/localStorage fallback is enabled only in Vite development when the API is unreachable. Production surfaces connection failures instead of silently acting on local demo data. Sample-account shortcuts were removed; SQL seed data remains synthetic and for local/demo use only.
 - Existing database setup may require the one-time `migration_contact_public.sql`, `migration_area_type.sql`, and `migration_report_edit_delete.sql` migrations. Apply only migrations whose columns are absent; afterward run ETL for current Insights.
 - Verification reported for this update: frontend lint and production build passed; backend tests passed 27/27. Gemini fallback/rate-limit log output was observed during backend tests. Re-run checks before merging/pushing if files change after this review.
+
+## 16. Cross-tab report freshness (2026-12-11)
+
+- The Lost & Found feed fetches current reports on initial mount, when the tab regains focus, and every 15 seconds while visible. This lets a second browser/account see edits and soft deletions without manually refreshing the page; a server push/WebSocket is not used.
+- If a periodic refresh fails, the current feed remains on screen and the user sees a notice that the app will retry automatically.
 
