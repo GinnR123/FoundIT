@@ -11,9 +11,11 @@ import Finder from './components/Finder'
 import Insights from './components/Insights'
 import HowItWorksModal from './components/HowItWorksModal'
 import PoliciesModal from './components/PoliciesModal'
+import OnboardingModal from './components/OnboardingModal'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { getItems, getSession, logoutUser } from './services/api'
 
-const STATUS_TABS = ['All', 'Lost', 'Found']
+const STATUS_TABS = ['All', 'Lost', 'Found', 'My Reports']
 
 export default function App() {
   const [items, setItems] = useState([])
@@ -27,6 +29,7 @@ export default function App() {
   const [view, setView] = useState('feed') // 'feed' | 'finder' | 'insights'
   const [loadError, setLoadError] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
+  const [essentialsOnly, setEssentialsOnly] = useState(false)
 
   const refreshItems = useCallback(async () => {
     try {
@@ -48,6 +51,12 @@ export default function App() {
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
 
+    // Auto-open onboarding for first-time visitors
+    if (!localStorage.getItem('foundit_onboarding_seen')) {
+      setOpenModal('guide')
+      localStorage.setItem('foundit_onboarding_seen', 'true')
+    }
+
     return () => {
       window.clearTimeout(initialRefreshId)
       window.clearInterval(intervalId)
@@ -57,32 +66,51 @@ export default function App() {
   }, [refreshItems])
 
   useEffect(() => {
-    if (!mapExpanded) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') setMapExpanded(false)
+    const onKeyDown = (e) => {
+      // '/' to focus search
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
+        e.preventDefault()
+        document.getElementById('search-input')?.focus()
+      }
+      // Global Escape for topmost modal
+      if (e.key === 'Escape') {
+        if (mapExpanded) {
+          setMapExpanded(false)
+          return
+        }
+        if (selectedItemId) {
+          setSelectedItemId(null)
+          return
+        }
+        if (openModal) {
+          setOpenModal(null)
+          return
+        }
+      }
     }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape)
-      document.body.style.overflow = previousOverflow
-    }
-  }, [mapExpanded])
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selectedItemId, openModal])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
+    const ESSENTIALS = ['id', 'wallet', 'purse', 'key', 'phone', 'mobile', 'bag', 'backpack', 'laptop', 'passport', 'card']
     return items.filter((item) => {
       if (statusTab === 'Lost' && item.type !== 'LOST') return false
       if (statusTab === 'Found' && item.type !== 'FOUND') return false
+      if (statusTab === 'My Reports' && (!session || Number(item.user_id) !== Number(session.id))) return false
       if (category !== 'All' && item.category !== category) return false
+      if (essentialsOnly) {
+        const text = `${item.title} ${item.description}`.toLowerCase()
+        if (!ESSENTIALS.some(e => text.includes(e))) return false
+      }
       if (q) {
         const haystack = `${item.title} ${item.description} ${item.location_name}`.toLowerCase()
         if (!haystack.includes(q)) return false
       }
       return true
     })
-  }, [items, statusTab, query, category])
+  }, [items, statusTab, query, category, session, essentialsOnly])
 
   const hasFilters = statusTab !== 'All' || query.trim() !== '' || category !== 'All'
 
@@ -180,6 +208,8 @@ export default function App() {
               onQueryChange={setQuery}
               category={category}
               onCategoryChange={setCategory}
+              essentialsOnly={essentialsOnly}
+              onToggleEssentials={() => setEssentialsOnly(!essentialsOnly)}
             />
             <div className="flex gap-1 border-b border-line" role="tablist" aria-label="Filter by status">
               {STATUS_TABS.map((tab) => (
@@ -188,7 +218,13 @@ export default function App() {
                   type="button"
                   role="tab"
                   aria-selected={statusTab === tab}
-                  onClick={() => setStatusTab(tab)}
+                  onClick={() => {
+                    if (tab === 'My Reports' && !session) {
+                      setOpenModal('auth')
+                    } else {
+                      setStatusTab(tab)
+                    }
+                  }}
                   className={`-mb-px min-h-11 border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-8 sm:min-h-0 ${
                     statusTab === tab
                       ? 'border-accent text-ink'
@@ -199,6 +235,11 @@ export default function App() {
                 </button>
               ))}
             </div>
+            {statusTab === 'My Reports' && !session && (
+              <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">
+                Sign in to view your reports
+              </div>
+            )}
             <ItemFeed
               items={filtered}
               onSelectItem={handleSelectItem}
@@ -275,13 +316,14 @@ export default function App() {
         <AuthModal onClose={() => setOpenModal(null)} onAuthChange={handleAuthChange} />
       )}
       {openModal === 'report' && (
-        <ReportModal onClose={() => setOpenModal(null)} onCreated={handleCreated} />
+        <ErrorBoundary>
+          <ReportModal onClose={() => setOpenModal(null)} onCreated={handleCreated} />
+        </ErrorBoundary>
       )}
       {openModal === 'guide' && (
-        <HowItWorksModal
+        <OnboardingModal
           onClose={() => setOpenModal(null)}
-          onGoFinder={() => { setOpenModal(null); setView('finder') }}
-          onReport={() => setOpenModal('report')}
+          onComplete={() => localStorage.setItem('foundit_onboarding_seen', 'true')}
         />
       )}
       {openModal === 'policies' && <PoliciesModal onClose={() => setOpenModal(null)} />}

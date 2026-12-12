@@ -2,7 +2,39 @@
 
 This file records changes made to project files during Codex work. New entries are added whenever project files are modified, added, or removed.
 
+## 2026-12-12
+
+### UX and Demo-Readiness Features
+
+- Added click-to-zoom photo lightbox in `ItemDetailModal.jsx` and `ItemCard.jsx` for close inspection of item details.
+- Implemented One-Click "Refresh Insights" functionality:
+  - Backend: Added `POST /api/analytics/refresh` in `analyticsRoutes.js` to trigger the warehouse ETL process.
+  - Frontend: Added "Refresh Data" button with loading state and live success feedback on the Insights page.
+- Added Auto-Save Report Draft: Created `useReportDraft` hook and integrated it into `ReportModal.jsx` to preserve form progress in `localStorage`.
+- Enhanced Map visualization:
+  - Custom SVG markers in `ItemMap.jsx` color-coded by status (Lost=Red, Found=Green, Resolved=Gray).
+  - Added Map Legend in the bottom-right corner for quick status reference.
+  - Visual highlight for the selected item marker.
+- Added "Essentials Only" filter: One-click toggle in `FilterBar.jsx` to filter for high-priority items (wallets, keys, phones, etc.) client-side.
+- Added Keyboard Shortcuts:
+  - `/` to focus the search input.
+  - `Escape` closes the topmost modal or lightbox.
+- Added `/` search hint in `FilterBar.jsx` input placeholder.
+
+### Coordinate Normalization & Map Fixes
+
+- Added `worldCopyJump: true` to `useLeafletMap.js` so panning across the globe keeps pins and clicks aligned.
+- Added `wrapCoords` helper in `ReportModal.jsx` using `L.latLng([lat, lng]).wrap()` to normalize longitudes into [-180, 180] and round to 6 decimal places before saving form state.
+
 ## 2026-12-11
+
+### Frontend UX Enhancements
+
+- Added 4-step interactive Onboarding Guide walkthrough modal (`src/components/OnboardingModal.jsx`) that auto-opens for first-time visitors (tracked in `localStorage` under `foundit_onboarding_seen`).
+- Added a `?` (Help/Guide) icon button to `Navbar.jsx` to replay the onboarding guide anytime.
+- Added a "My Reports" filter tab to `App.jsx` that filters the report feed client-side by logged-in user ID and prompts to sign in when unauthenticated.
+- Added a "Reset View" button to the Leaflet map in `ItemMap.jsx` to smoothly snap the map back to the initial bounding box.
+- Added native relative time formatting (`src/utils/time.js`) to `ItemCard.jsx` displaying human-readable timestamps ("Just now", "X minutes ago", "X hours ago", "X days ago") with full timestamp on hover title.
 
 ### Cross-tab report freshness
 

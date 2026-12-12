@@ -136,7 +136,7 @@ export async function resolveItem(id) {
 export async function updateItem(id, payload) {
   return fetchJSON(`${API_BASE}/items/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(payload),
+    body: payload instanceof FormData ? payload : JSON.stringify(payload),
   })
 }
 

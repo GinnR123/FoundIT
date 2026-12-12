@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, MapPin, ShieldAlert, ImageOff, Pencil, Trash2 } from 'lucide-react'
+import { CheckCircle2, MapPin, ShieldAlert, ImageOff, Pencil, Trash2, X } from 'lucide-react'
 import Modal from './Modal'
 import EditReportModal from './EditReportModal'
 import { deleteItem, getPossibleMatches, resolveItem } from '../services/api'
@@ -9,6 +9,7 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
   const [resolving, setResolving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   const [error, setError] = useState(null)
   const [matchState, setMatchState] = useState({ itemId: null, matches: [] })
   const matches = matchState.itemId === item.id ? matchState.matches : []
@@ -76,7 +77,15 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
           )}
         </div>
         <div className="mt-3 overflow-hidden rounded-md border border-line bg-paper">
-          {item.image_url ? <img src={item.image_url} alt={`Photo of ${item.title}`} className="max-h-72 w-full object-contain" /> : <div className="flex items-center gap-2 px-3 py-3 text-[12px] text-ink-soft"><ImageOff size={15} aria-hidden="true" />No photo attached</div>}
+          {item.image_url ? (
+            <button type="button" onClick={() => setLightboxOpen(true)} className="w-full cursor-zoom-in outline-none">
+              <img src={item.image_url} alt={`Photo of ${item.title}`} className="max-h-72 w-full object-contain" />
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 px-3 py-3 text-[12px] text-ink-soft">
+              <ImageOff size={15} aria-hidden="true" />No photo attached
+            </div>
+          )}
         </div>
         <h3 className="mt-2 text-lg font-semibold leading-snug text-ink">{item.title}</h3>
 
@@ -205,6 +214,12 @@ export default function ItemDetailModal({ item, session, onClose, onResolved, on
       </div>
     </Modal>
     {editing && <EditReportModal item={item} onClose={() => setEditing(false)} onSaved={(updated) => { onUpdated(updated); setEditing(false) }} />}
+    {lightboxOpen && (
+      <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm" onClick={() => setLightboxOpen(false)}>
+        <button type="button" onClick={() => setLightboxOpen(false)} className="absolute right-4 top-4 text-white/70 hover:text-white"><X size={32} /></button>
+        <img src={item.image_url} alt={item.title} className="max-h-full max-w-full rounded-sm object-contain shadow-2xl" />
+      </div>
+    )}
     </>
   )
 }

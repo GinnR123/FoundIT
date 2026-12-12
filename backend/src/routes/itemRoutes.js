@@ -4,6 +4,9 @@ const itemService = require('../services/itemService');
 const { validate } = require('../middleware/validate');
 const { requireAuth, optionalAuth } = require('../middleware/authMiddleware');
 
+const { handleImageUpload } = require('../middleware/uploadMiddleware');
+const cloudinaryService = require('../services/cloudinaryService');
+
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
     const items = await itemService.getAllItems(req.user);
@@ -31,9 +34,19 @@ router.patch('/:id/resolve', requireAuth, async (req, res, next) => {
   }
 });
 
-router.patch('/:id', requireAuth, validate(['title', 'description', 'category', 'location_name', 'area_type', 'contact_info']), async (req, res, next) => {
+router.patch('/:id', requireAuth, handleImageUpload, async (req, res, next) => {
   try {
-    const updated = await itemService.updateItem(req.params.id, req.user, req.body);
+    const data = req.body;
+    if (req.file) {
+      const result = await cloudinaryService.uploadImageBuffer(req.file.buffer);
+      data.image_url = result.image_url;
+      data.image_public_id = result.image_public_id;
+    }
+    if (data.remove_image === 'true') {
+      data.image_url = null;
+      data.image_public_id = null;
+    }
+    const updated = await itemService.updateItem(req.params.id, req.user, data);
     res.json(updated);
   } catch (err) {
     next(err);

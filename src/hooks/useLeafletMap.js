@@ -13,6 +13,7 @@ export default function useLeafletMap({ center = [20, 0], zoom = 2, invalidateOn
     const map = L.map(containerRef.current, {
       center,
       zoom,
+      worldCopyJump: true,
       scrollWheelZoom: !L.Browser.mobile,
       touchZoom: !L.Browser.mobile,
     })

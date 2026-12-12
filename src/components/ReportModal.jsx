@@ -4,6 +4,7 @@ import { Crosshair, LocateFixed, MapPin, ImagePlus, Crop, Trash2, Maximize2, Min
 import Modal from './Modal'
 import { createItem, geocodeLocation, scanImage, uploadImage } from '../services/api'
 import useLeafletMap from '../hooks/useLeafletMap'
+import { useReportDraft } from '../hooks/useReportDraft'
 import { CATEGORIES } from '../data/categories'
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
@@ -24,6 +25,7 @@ const EMPTY_FORM = {
 }
 
 export default function ReportModal({ onClose, onCreated }) {
+  const { draft, restored, setRestored, saveDraft, clearDraft } = useReportDraft()
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -36,6 +38,9 @@ export default function ReportModal({ onClose, onCreated }) {
   const [scanError, setScanError] = useState(false)
   const [sensitiveConfirmed, setSensitiveConfirmed] = useState(false)
   const [mapExpanded, setMapExpanded] = useState(false)
+  const [searchResults, setSearchResults] = useState([])
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searching, setSearching] = useState(false)
   const fileInputRef = useRef(null)
   const { containerRef, mapRef, invalidateSize } = useLeafletMap({ center: [7.07, 125.61], zoom: 14, invalidateOnMount: true })
   const pickerMarkerRef = useRef(null)
@@ -111,19 +116,48 @@ export default function ReportModal({ onClose, onCreated }) {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  useEffect(() => {
+    if (draft && !restored) {
+      setForm((prev) => ({
+        ...EMPTY_FORM,
+        ...draft,
+        // Ensure strings are not null/undefined
+        title: draft.title || '',
+        description: draft.description || '',
+        location_name: draft.location_name || '',
+        contact_info: draft.contact_info || '',
+      }))
+      setRestored(true)
+    }
+  }, [draft, restored, setRestored])
+
   function set(field, value) {
-    setForm((f) => ({ ...f, [field]: value }))
+    const nextForm = { ...form, [field]: value }
+    setForm(nextForm)
+    saveDraft(nextForm)
     setErrors((e) => ({ ...e, [field]: undefined }))
+  }
+
+  const wrapCoords = (lat, lng) => {
+    const latitude = parseFloat(lat)
+    const longitude = parseFloat(lng)
+    if (isNaN(latitude) || isNaN(longitude)) return { latitude: 0, longitude: 0 }
+    const wrapped = L.latLng([latitude, longitude]).wrap()
+    return {
+      latitude: Number(wrapped.lat.toFixed(6)),
+      longitude: Number(wrapped.lng.toFixed(6)),
+    }
   }
 
   // Let the user click the map to drop or move a pin.
   const setPin = useCallback((lat, lng) => {
     const map = mapRef.current
     if (!map) return
+    const { latitude, longitude } = wrapCoords(lat, lng)
     if (pickerMarkerRef.current) {
-      pickerMarkerRef.current.setLatLng([lat, lng])
+      pickerMarkerRef.current.setLatLng([latitude, longitude])
     } else {
-      pickerMarkerRef.current = L.circleMarker([lat, lng], {
+      pickerMarkerRef.current = L.circleMarker([latitude, longitude], {
         radius: 8,
         color: '#1a1918',
         weight: 2,
@@ -131,7 +165,7 @@ export default function ReportModal({ onClose, onCreated }) {
         fillOpacity: 0.8,
       }).addTo(map)
     }
-    setForm((f) => ({ ...f, latitude: lat, longitude: lng }))
+    setForm((f) => ({ ...f, latitude, longitude }))
   }, [mapRef])
 
   useEffect(() => {
@@ -150,22 +184,34 @@ export default function ReportModal({ onClose, onCreated }) {
     setForm((f) => ({ ...f, latitude: undefined, longitude: undefined }))
   }
 
-  async function handleFindOnMap() {
-    const query = form.location_name.trim()
-    if (!query || geoLookup === 'looking') return
-    setGeoLookup('looking')
+  async function handleSearchMap(e) {
+    e?.preventDefault()
+    if (!searchQuery.trim() || searching) return
+    setSearching(true)
+    setSearchResults([])
     try {
-      const result = await geocodeLocation(query)
-      if (result) {
-        setPin(result.latitude, result.longitude)
-        const map = mapRef.current
-        if (map) map.setView([result.latitude, result.longitude], 15)
-        setGeoLookup(null)
-      } else {
-        setGeoLookup('No map match found — you can click the map to pin it manually.')
-      }
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchQuery)}`)
+      const data = await res.json()
+      setSearchResults(data)
+      if (data.length === 0) setGeoLookup('No matching place found. Try a nearby street or city, or click the map directly.')
+      else setGeoLookup(null)
     } catch {
-      setGeoLookup('Could not look up that location — you can click the map to pin it manually.')
+      setGeoLookup('Could not search map. Try manual pinning.')
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  function selectSearchResult(result) {
+    const lat = parseFloat(result.lat)
+    const lon = parseFloat(result.lon)
+    setPin(lat, lon)
+    const map = mapRef.current
+    if (map) map.flyTo([lat, lon], 16)
+    setSearchResults([])
+    setSearchQuery('')
+    if (!form.location_name.trim()) {
+      set('location_name', result.display_name.split(',')[0])
     }
   }
 
@@ -236,6 +282,7 @@ export default function ReportModal({ onClose, onCreated }) {
         ...uploadedImage,
       })
       setForm(EMPTY_FORM)
+      clearDraft()
       clearPin()
       onCreated(item)
     } catch (err) {
@@ -252,6 +299,7 @@ export default function ReportModal({ onClose, onCreated }) {
     <Modal title="Report an Item" onClose={onClose} wide>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
+        {restored && <div className="mb-4 flex items-center justify-between rounded-md border border-found-bg bg-found-bg/30 px-3 py-2 text-sm text-found"><p>Draft restored</p><button type="button" onClick={clearDraft} className="text-[12px] underline hover:text-ink">Clear draft</button></div>}
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-soft">Item details</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -306,7 +354,8 @@ export default function ReportModal({ onClose, onCreated }) {
             />
             <button
               type="button"
-              onClick={handleFindOnMap}
+              onClick={handleSearchMap}
+              style={{ display: 'none' }}
               disabled={!form.location_name.trim() || geoLookup === 'looking'}
               title="Search the location on the map"
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:min-h-0"
@@ -384,7 +433,48 @@ export default function ReportModal({ onClose, onCreated }) {
             <span className={labelCls}>Pin the spot <span className="font-normal text-ink-soft">(optional)</span></span>
             {!mapExpanded && <button type="button" onClick={() => setMapExpanded(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-xs text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Maximize2 size={13} aria-hidden="true" />Full-screen map</button>}
           </div>
-          <p className="mt-1 text-[11px] text-ink-soft">Click the map to place a pin. Use the full-screen view for more precise placement.</p>
+          <p className="mt-1 text-[11px] text-ink-soft">Click the map to place a pin or search a place below.</p>
+
+          {/* Search place on map */}
+          <div className="relative mt-2">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearchMap(); } }}
+                placeholder="Search a place, street, or city..."
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={handleSearchMap}
+                disabled={searching}
+                className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-paper disabled:opacity-50 sm:h-9 sm:min-h-0"
+              >
+                {searching ? 'Searching...' : 'Search'}
+              </button>
+            </div>
+            {searchResults.length > 0 && (
+              <ul className="absolute left-0 right-0 top-full z-[1200] mt-1 max-h-48 overflow-y-auto rounded-md border border-line bg-surface shadow-lg">
+                {searchResults.map((res) => (
+                  <li key={res.place_id}>
+                    <button
+                      type="button"
+                      onClick={() => selectSearchResult(res)}
+                      className="w-full px-3 py-2 text-left text-xs text-ink hover:bg-elevated"
+                    >
+                      {res.display_name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {geoLookup && (
+            <p className="mt-1 text-[12px] text-lost" role="alert">{geoLookup}</p>
+          )}
+
           <div className={mapExpanded ? 'fixed inset-3 z-[1100] flex flex-col rounded-2xl border border-line-strong bg-paper p-3 shadow-2xl sm:inset-6 sm:p-5' : 'mt-2 h-44 overflow-hidden rounded-xl border border-line sm:h-52'} role={mapExpanded ? 'dialog' : undefined} aria-modal={mapExpanded ? 'true' : undefined} aria-label={mapExpanded ? 'Full-screen report location map' : undefined}>
             {mapExpanded && <div className="mb-3 flex shrink-0 items-center justify-between gap-4 border-b border-line pb-3">
               <div><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Location picker</p><p className="mt-1 text-sm text-ink">Click to place or move the report pin</p></div>

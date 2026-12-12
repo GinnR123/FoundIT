@@ -22,11 +22,29 @@ export default function Insights() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshMsg, setRefreshMsg] = useState(null)
+
   const load = useCallback(async () => {
     try { setLoading(true); setError(null); setData(await fetchInsights()) }
     catch (e) { setError(e.message) }
     finally { setLoading(false) }
   }, [])
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true)
+      setRefreshMsg(null)
+      const res = await fetch(`${API_BASE}/analytics/refresh`, { method: 'POST' })
+      if (!res.ok) throw new Error('Refresh failed')
+      await load()
+      setRefreshMsg('Warehouse refreshed successfully.')
+    } catch {
+      setRefreshMsg('Failed to refresh warehouse.')
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -57,7 +75,19 @@ export default function Insights() {
         <h1 className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-[32px]">Insights</h1>
         <p className="mt-2 text-sm text-ink-soft">A quick view of lost and found activity in the community.</p>
       </div>
-      <p className="text-xs text-ink-soft">{refreshed ? `Updated ${refreshed}` : 'Refresh time unavailable'}</p>
+      <div className="flex flex-col items-end gap-2">
+        <button
+          type="button"
+          onClick={handleRefresh}
+          disabled={refreshing}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs text-ink hover:bg-paper disabled:opacity-50"
+        >
+          <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+          {refreshing ? 'Refreshing…' : 'Refresh Data'}
+        </button>
+        <p className="text-xs text-ink-soft">{refreshed ? `Updated ${refreshed}` : 'Refresh time unavailable'}</p>
+        {refreshMsg && <p className="text-xs text-accent">{refreshMsg}</p>}
+      </div>
     </div>
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

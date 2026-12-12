@@ -1,4 +1,4 @@
-import { LogIn, LogOut, Plus, ShieldCheck, UserRound } from 'lucide-react'
+import { HelpCircle, LogIn, LogOut, Plus, ShieldCheck, UserRound } from 'lucide-react'
 
 export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenReport, onOpenGuide, onOpenPolicies, onLogout }) {
   return (
@@ -54,9 +54,10 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
             <button
               type="button"
               onClick={onOpenGuide}
-              className="inline-flex h-9 items-center rounded-md px-2.5 text-sm leading-none text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              aria-label="How it works"
             >
-              How it works
+              <HelpCircle size={18} aria-hidden="true" />
             </button>
             <button
               type="button"

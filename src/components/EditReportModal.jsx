@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import Modal from './Modal'
 import { CATEGORIES } from '../data/categories'
 import { updateItem } from '../services/api'
+import { ImagePlus, Trash2 } from 'lucide-react'
 
 export default function EditReportModal({ item, onClose, onSaved }) {
   const [form, setForm] = useState({
@@ -13,6 +14,10 @@ export default function EditReportModal({ item, onClose, onSaved }) {
     contact_info: item.contact_info || '',
     contact_public: Boolean(item.contact_public),
   })
+  const [photo, setPhoto] = useState(null)
+  const [photoPreview, setPhotoPreview] = useState(item.image_url || null)
+  const [removeImage, setRemoveImage] = useState(false)
+  const fileInputRef = useRef(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const inputClass = 'mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
@@ -25,7 +30,12 @@ export default function EditReportModal({ item, onClose, onSaved }) {
     setSaving(true)
     setError('')
     try {
-      const updated = await updateItem(item.id, form)
+      const formData = new FormData()
+      Object.entries(form).forEach(([key, value]) => formData.append(key, value))
+      if (photo) formData.append('image', photo)
+      if (removeImage) formData.append('remove_image', 'true')
+
+      const updated = await updateItem(item.id, formData)
       onSaved(updated)
     } catch (e) {
       setError(e.message || 'Could not update this report.')
@@ -33,9 +43,60 @@ export default function EditReportModal({ item, onClose, onSaved }) {
     }
   }
 
+  function handlePhotoChange(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setPhoto(file)
+    setPhotoPreview(URL.createObjectURL(file))
+    setRemoveImage(false)
+  }
+
+  function handleRevert() {
+    setPhoto(null)
+    setPhotoPreview(item.image_url || null)
+    setRemoveImage(false)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  function handleRemove() {
+    setPhoto(null)
+    setPhotoPreview(null)
+    setRemoveImage(true)
+  }
+
   return <Modal title="Edit report" onClose={onClose}>
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-3">
+        <div>
+          <label className={labelClass}>Item photo</label>
+          <div className="mt-2 flex items-start gap-4">
+            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-line bg-paper">
+              {photoPreview ? (
+                <img src={photoPreview} alt="Preview" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-ink-soft">
+                  <ImagePlus size={24} />
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <input type="file" ref={fileInputRef} onChange={handlePhotoChange} accept="image/*" className="sr-only" id="edit-photo-input" />
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line bg-surface px-3 text-xs text-ink hover:bg-paper">
+                <ImagePlus size={14} /> {item.image_url ? 'Replace photo' : 'Upload photo'}
+              </button>
+              {(photo || removeImage || (item.image_url && !photoPreview)) && (
+                <button type="button" onClick={handleRevert} className="text-left text-xs text-ink-soft underline hover:text-ink">
+                  Revert change
+                </button>
+              )}
+              {photoPreview && (
+                <button type="button" onClick={handleRemove} className="inline-flex min-h-9 items-center gap-2 rounded-md border border-lost/40 bg-surface px-3 text-xs text-lost hover:bg-lost-bg">
+                  <Trash2 size={14} /> Remove photo
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
         <div><label className={labelClass} htmlFor="edit-title">Title</label><input id="edit-title" className={inputClass} value={form.title} onChange={(e) => set('title', e.target.value)} maxLength={200} required /></div>
         <div><label className={labelClass} htmlFor="edit-description">Description</label><textarea id="edit-description" className={`${inputClass} py-2`} rows={4} value={form.description} onChange={(e) => set('description', e.target.value)} required /></div>
         <div><label className={labelClass} htmlFor="edit-category">Category</label><select id="edit-category" className={inputClass} value={form.category} onChange={(e) => set('category', e.target.value)}>{CATEGORIES.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}</select></div>

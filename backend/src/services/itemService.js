@@ -88,14 +88,23 @@ const updateItem = async (id, user, data) => {
     throw err;
   }
 
-  await db.query(
-    `UPDATE items SET title = ?, description = ?, category = ?, location_name = ?, area_type = ?,
-     contact_info = ?, contact_public = ?, latitude = ?, longitude = ? WHERE id = ?`,
-    [data.title.trim(), data.description.trim(), data.category, data.location_name.trim(), data.area_type,
-      data.contact_info.trim(), data.contact_public ? 1 : 0,
-      data.latitude == null || data.latitude === '' ? null : Number(data.latitude),
-      data.longitude == null || data.longitude === '' ? null : Number(data.longitude), id]
-  );
+  const updates = [
+    data.title.trim(), data.description.trim(), data.category, data.location_name.trim(), data.area_type,
+    data.contact_info.trim(), data.contact_public ? 1 : 0,
+    data.latitude == null || data.latitude === '' ? null : Number(data.latitude),
+    data.longitude == null || data.longitude === '' ? null : Number(data.longitude)
+  ];
+  let query = 'UPDATE items SET title = ?, description = ?, category = ?, location_name = ?, area_type = ?, contact_info = ?, contact_public = ?, latitude = ?, longitude = ?';
+
+  if (data.image_url !== undefined) {
+    query += ', image_url = ?, image_public_id = ?';
+    updates.push(data.image_url, data.image_public_id || null);
+  }
+
+  query += ' WHERE id = ?';
+  updates.push(id);
+
+  await db.query(query, updates);
   return getItemById(id);
 };
 

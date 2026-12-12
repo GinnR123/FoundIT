@@ -1,19 +1,34 @@
-import { Search } from 'lucide-react'
+import { Search, Sparkles } from 'lucide-react'
 import { CATEGORIES } from '../data/categories'
 
-export default function FilterBar({ query, onQueryChange, category, onCategoryChange }) {
+export default function FilterBar({ query, onQueryChange, category, onCategoryChange, essentialsOnly, onToggleEssentials }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative">
-        <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search title, description, or location"
-          aria-label="Search items"
-          className="min-h-11 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-10 sm:min-h-0"
-        />
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
+          <input
+            id="search-input"
+            type="search"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="Search /"
+            aria-label="Search items"
+            className="min-h-11 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-10 sm:min-h-0"
+          />
+        </div>
+        <button
+          type="button"
+          aria-pressed={essentialsOnly}
+          onClick={onToggleEssentials}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-10 sm:px-3 ${
+            essentialsOnly
+              ? 'border-accent bg-accent/10 text-accent'
+              : 'border-line bg-surface text-ink-soft hover:border-line-strong'
+          }`}
+        >
+          <Sparkles size={14} /> Essentials Only
+        </button>
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
         <button

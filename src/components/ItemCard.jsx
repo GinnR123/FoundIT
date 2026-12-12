@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react'
+import { formatRelativeTime } from '../utils/time'
 
 const TYPE_STYLES = {
   LOST: 'bg-lost-bg text-lost',
@@ -38,8 +39,8 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
             Possible Match #{item.matched_item_id}
           </span>
         )}
-        <span className="ml-auto shrink-0 font-mono text-[11px] text-ink-soft">
-          {new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+        <span className="ml-auto shrink-0 font-mono text-[11px] text-ink-soft" title={new Date(item.created_at).toLocaleString()}>
+          {formatRelativeTime(item.created_at)}
         </span>
       </div>
       <div className="mt-2 flex items-center gap-3">
@@ -55,7 +56,11 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
             <span className="shrink-0">{item.category}</span>
           </div>
         </div>
-        {item.image_url && <img src={item.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-sm border border-line object-cover sm:h-16 sm:w-16" />}
+        {item.image_url && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); onClick(item, true) }} className="cursor-zoom-in outline-none">
+            <img src={item.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-sm border border-line object-cover sm:h-16 sm:w-16" />
+          </button>
+        )}
       </div>
     </button>
   )
