@@ -37,10 +37,11 @@ Community Lost & Found Platform backend built with Node.js, Express, and MySQL o
    mysql -h 127.0.0.1 -P 3307 -u root -p < sql/migration_area_type.sql
    mysql -h 127.0.0.1 -P 3307 -u root -p < sql/migration_report_edit_delete.sql
    ```
-6. **Run Data Warehouse ETL** after setup and after report changes if you want Insights refreshed:
+6. **Populate the Insights warehouse** after setup:
    ```bash
    npm run etl
    ```
+   After initial setup, the backend automatically refreshes Insights shortly after a report is created, edited, resolved, or deleted. The command remains available for manual refreshes and recovery.
 7. **Start the Server**:
    ```bash
    npm run dev      # Development (with watch mode)

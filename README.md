@@ -163,7 +163,7 @@ Run backend tests from `backend/`:
 npm test
 ```
 
-Refresh Insights data after new reports by running `npm run etl` from `backend/`.
+The backend refreshes the Insights warehouse shortly after a report is created, edited, resolved, or deleted. For initial population or a manual recovery refresh, run `npm run etl` from `backend/`. The Insights page checks for new aggregates when opened, when the browser tab becomes active, and every 30 seconds while visible.
 
 ## Notes
 

@@ -1,6 +1,6 @@
 ﻿# FoundIt Project Context
 
-Reviewed: 2026-12-12
+Reviewed: 2026-12-13
 
 This document describes the implementation present in this repository at review time. Dependencies and generated build output are excluded. Never put credentials or secrets here.
 
@@ -42,7 +42,7 @@ Authentication sessions are stored in `sessionStorage`, so they survive a page r
 
 Leaflet places markers where coordinates exist. Coordinates are normalized and validated to WGS84 bounds before submission. Users can pin manually, use geolocation, or search via Nominatim.
 
-The ETL copies operational reports into dw\_ tables. Insights reads these warehouse tables. A "Refresh Data" action triggers the ETL process on-demand.
+The ETL copies operational reports into dw\_ tables. Insights reads these warehouse tables. The backend debounces an ETL refresh after report create, edit, resolve, or soft-delete operations. The admin "Refresh Data" action triggers the same coordinated refresh manually. The Insights page re-fetches when opened, when its tab becomes active, and every 30 seconds while visible. `npm run etl` remains available for initial warehouse population or manual recovery. ETL currently scans all active reports, so consider incremental ETL if report volume grows substantially.
 
 ## 5. Finalized UX and Features
 

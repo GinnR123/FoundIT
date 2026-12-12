@@ -48,10 +48,38 @@ export default function Insights({ session }) {
 
   useEffect(() => {
     let active = true
-    fetchInsights().then((result) => { if (active) setData(result) })
-      .catch((e) => { if (active) setError(e.message) })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+    let hasLoaded = false
+    const updateInsights = async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        const result = await fetchInsights()
+        if (active) {
+          setData(result)
+          setError(null)
+          hasLoaded = true
+        }
+      } catch (e) {
+        if (active && !hasLoaded) setError(e.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') updateInsights()
+    }
+
+    updateInsights()
+    const interval = window.setInterval(refreshWhenVisible, 30_000)
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
   }, [])
 
   if (loading) return <section className="mx-auto w-full max-w-6xl"><h1 className="text-2xl font-semibold text-ink">Insights</h1><p className="mt-2 text-sm text-ink-soft">Loading analytics…</p></section>
@@ -116,7 +144,7 @@ export default function Insights({ session }) {
       </Card>
       {byYear.length > 0 && <Card title="Reports by year" subtitle="Report counts"><div className="space-y-4">{byYear.map((row) => <CountBar key={row.year} label={String(row.year)} count={Number(row.report_count)} max={Math.max(...byYear.map((year) => Number(year.report_count)))} />)}</div></Card>}
       <Card title="About these insights" subtitle="Aggregated community data">
-        <p className="text-sm leading-relaxed text-ink-soft">These summaries contain no reporter contact details or exact report locations. Area types with fewer than three reports are combined into “Other / hidden groups.” Data updates when the warehouse is refreshed.</p>
+        <p className="text-sm leading-relaxed text-ink-soft">These summaries contain no reporter contact details or exact report locations. Area types with fewer than three reports are combined into “Other / hidden groups.” Insights update shortly after reports are added or changed.</p>
       </Card>
     </div>
   </section>

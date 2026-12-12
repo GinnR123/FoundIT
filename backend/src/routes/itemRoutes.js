@@ -6,6 +6,7 @@ const { requireAuth, optionalAuth } = require('../middleware/authMiddleware');
 
 const { handleOptionalImageUpload } = require('../middleware/uploadMiddleware');
 const cloudinaryService = require('../services/cloudinaryService');
+const { scheduleWarehouseRefresh } = require('../services/warehouseRefreshService');
 
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
@@ -20,6 +21,7 @@ router.post('/', requireAuth, validate(['type', 'title', 'description', 'categor
   try {
     const newItem = await itemService.createItem(req.body, req.user.id);
     res.status(201).json(newItem);
+    scheduleWarehouseRefresh();
   } catch (err) {
     next(err);
   }
@@ -29,6 +31,7 @@ router.patch('/:id/resolve', requireAuth, async (req, res, next) => {
   try {
     const updated = await itemService.resolveItem(req.params.id, req.user);
     res.json(updated);
+    scheduleWarehouseRefresh();
   } catch (err) {
     next(err);
   }
@@ -59,6 +62,7 @@ router.patch('/:id', requireAuth, handleOptionalImageUpload, validate(['title', 
       }
     }
     res.json(updated);
+    scheduleWarehouseRefresh();
   } catch (err) {
     if (uploadedImage && !updateSucceeded) {
       try {
@@ -75,6 +79,7 @@ router.delete('/:id', requireAuth, async (req, res, next) => {
   try {
     await itemService.deleteItem(req.params.id, req.user);
     res.status(204).end();
+    scheduleWarehouseRefresh();
   } catch (err) {
     next(err);
   }

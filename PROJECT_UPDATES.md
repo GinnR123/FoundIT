@@ -2,6 +2,16 @@
 
 This file records changes made to project files during Codex work. New entries are added whenever project files are modified, added, or removed.
 
+## 2026-12-13
+
+### Automatic Insights refresh
+
+- The backend now schedules a debounced warehouse ETL refresh after report creation, edits, resolution, and soft deletion. Concurrent changes are coalesced and an in-progress refresh is rerun if more changes arrive.
+- The administrator manual refresh endpoint shares the same refresh coordinator.
+- The Insights page reloads aggregates on entry, when the tab regains focus, and every 30 seconds while visible, so other browsers see refreshed results without a hard reload.
+- `npm run etl` remains the initial/manual recovery command. The ETL still scans the full active report set; this is suitable for the current small pilot and may need an incremental ETL if report volume grows substantially.
+- Verification: `git diff --check` passed. Tests were not run.
+
 ## 2026-12-12
 
 ### Deployment instructions
