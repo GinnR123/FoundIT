@@ -1,13 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const analyticsService = require('../services/analyticsService');
+const { requireAuth } = require('../middleware/authMiddleware');
 
 const { runEtl } = require('../services/etlService');
 
 let isEtlRunning = false;
 
 // POST /api/analytics/refresh
-router.post('/refresh', async (req, res, next) => {
+router.post('/refresh', requireAuth, async (req, res, next) => {
+  if (req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Administrator access required.' });
+  }
   if (isEtlRunning) {
     return res.status(429).json({ error: 'ETL process is already running.' });
   }

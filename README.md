@@ -95,14 +95,16 @@ Open `http://localhost:5173`.
 
 - Lost and Found feed with search, filters, report details, and map
 - JWT-based email/password login and optional Google sign-in
+- Sign-in is stored per tab and clears when that tab closes; refreshing the tab keeps the session
 - Terms & Privacy views and required policy acceptance during registration
 - Owner/admin resolve permissions and owner-controlled public contact visibility
 - Owner/admin report editing and soft deletion (deleted rows remain in MySQL)
-- Owners/admins can edit report text, category, location, broad area type, and contact visibility; editing photos or map coordinates is not supported in the edit dialog
+- Owners/admins can edit report text, category, location, broad area type, contact visibility, and replace or remove a photo; report map coordinates cannot currently be edited
 - Optional report photos with Cloudinary upload and AI sensitive-content warnings
 - `v2` match suggestions for open reports
 - Finder search with deterministic keyword fallback
 - Generalized Insights from warehouse aggregates, including refresh time and optional month/year views
+- Administrators can manually refresh the Insights warehouse; visitors can view the aggregated results but cannot trigger ETL
 - Broad area-type analytics; exact report locations remain available for map display but are not shown in the Insights breakdown
 - Insights groups broad area types and combines groups with fewer than three reports into a privacy-preserving “Other / hidden groups” row; refresh the warehouse after report changes
 - Report categories use consistent user-facing labels, including Clothing & accessories; legacy stored category values remain supported
@@ -115,6 +117,8 @@ Photo upload requires Cloudinary configuration. If the AI photo scan is unavaila
 Clicking **Find on map** sends the entered location text to OpenStreetMap Nominatim. The app does not send location text while the user types.
 
 ## Environment variables and deployment
+
+For beginner-friendly deployment instructions for this repository, see [DEPLOYMENT_GUIDE.txt](DEPLOYMENT_GUIDE.txt).
 
 The root `.env.example` documents frontend variables. `VITE_API_BASE_URL` must include `/api`, for example `https://your-api.example.com/api`; the frontend uses the value directly. `VITE_GOOGLE_CLIENT_ID` is a public identifier, not a secret.
 

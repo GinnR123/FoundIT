@@ -4,6 +4,25 @@ This file records changes made to project files during Codex work. New entries a
 
 ## 2026-12-12
 
+### Deployment instructions
+
+- Added `DEPLOYMENT_GUIDE.txt` with beginner Windows steps for GitHub, Railway API/MySQL, Netlify, environment variables, schema import, admin setup, and optional integrations.
+- Linked the deployment guide from the main README and documented the known public-demo security and seed-data cautions.
+
+### Tab-scoped sign-in
+
+- Moved login sessions from `localStorage` to `sessionStorage`: refreshes keep the user signed in, closing the tab clears that tab's session, and separate tabs can use separate accounts.
+- Clear the legacy persistent session key when the updated app starts; report drafts remain stored separately.
+
+### Integration fixes after teammate update
+
+- Fixed multipart parsing of `contact_public` so the string `false` cannot accidentally make contact information public.
+- Made the edit photo upload optional, restored required-field validation, and checked report ownership before uploading to Cloudinary. Old image assets are removed after a successful replacement/removal; failed updates clean up newly uploaded assets when possible.
+- Restricted `POST /api/analytics/refresh` to authenticated administrators and connected the Insights action to the shared API client so it sends the session token.
+- Fixed card thumbnail button nesting, lint errors, the Davao default map view, and onboarding completion behavior.
+- Kept report drafts usable when browser storage is unavailable and scrubbed contact information from drafts already saved in localStorage.
+- Verification: frontend lint/build passed, backend tests passed 27/27, and `git diff --check` passed (README line-ending warning only).
+
 ### UX and Demo-Readiness Features
 
 - Added click-to-zoom photo lightbox in `ItemDetailModal.jsx` and `ItemCard.jsx` for close inspection of item details.

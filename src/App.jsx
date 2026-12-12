@@ -9,7 +9,6 @@ import ReportModal from './components/ReportModal'
 import AuthModal from './components/AuthModal'
 import Finder from './components/Finder'
 import Insights from './components/Insights'
-import HowItWorksModal from './components/HowItWorksModal'
 import PoliciesModal from './components/PoliciesModal'
 import OnboardingModal from './components/OnboardingModal'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -25,7 +24,13 @@ export default function App() {
   const [session, setSession] = useState(getSession)
   const [selectedItemId, setSelectedItemId] = useState(null)
   const [focusItemId, setFocusItemId] = useState(null)
-  const [openModal, setOpenModal] = useState(null) // 'auth' | 'report' | 'guide' | 'policies' | null
+  const [openModal, setOpenModal] = useState(() => {
+    try {
+      return localStorage.getItem('foundit_onboarding_seen') ? null : 'guide'
+    } catch {
+      return null
+    }
+  }) // 'auth' | 'report' | 'guide' | 'policies' | null
   const [view, setView] = useState('feed') // 'feed' | 'finder' | 'insights'
   const [loadError, setLoadError] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
@@ -34,7 +39,13 @@ export default function App() {
   const refreshItems = useCallback(async () => {
     try {
       const latestItems = await getItems()
-      setItems(latestItems)
+      setItems((current) => {
+        const unchanged = current.length === latestItems.length && current.every((item, index) => {
+          const latest = latestItems[index]
+          return item.id === latest.id && Object.keys(latest).every((key) => item[key] === latest[key])
+        })
+        return unchanged ? current : latestItems
+      })
       setLoadError(null)
     } catch {
       setLoadError('Could not refresh reports. The app will try again automatically.')
@@ -50,12 +61,6 @@ export default function App() {
     const intervalId = window.setInterval(refreshWhenVisible, 15_000)
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
-
-    // Auto-open onboarding for first-time visitors
-    if (!localStorage.getItem('foundit_onboarding_seen')) {
-      setOpenModal('guide')
-      localStorage.setItem('foundit_onboarding_seen', 'true')
-    }
 
     return () => {
       window.clearTimeout(initialRefreshId)
@@ -90,7 +95,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedItemId, openModal])
+  }, [selectedItemId, openModal, mapExpanded])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -112,7 +117,7 @@ export default function App() {
     })
   }, [items, statusTab, query, category, session, essentialsOnly])
 
-  const hasFilters = statusTab !== 'All' || query.trim() !== '' || category !== 'All'
+  const hasFilters = statusTab !== 'All' || query.trim() !== '' || category !== 'All' || essentialsOnly
 
   function resetFilters() {
     setStatusTab('All')
@@ -178,7 +183,7 @@ export default function App() {
         {view === 'finder' ? (
           <Finder items={items} onSelectItem={handleSelectItem} />
         ) : view === 'insights' ? (
-          <Insights />
+          <Insights session={session} />
         ) : (
         <>
         <div className="mb-5 flex flex-col gap-3 border-b border-line-strong pb-4 sm:flex-row sm:items-end sm:justify-between">
@@ -220,6 +225,7 @@ export default function App() {
                   aria-selected={statusTab === tab}
                   onClick={() => {
                     if (tab === 'My Reports' && !session) {
+                      setStatusTab(tab)
                       setOpenModal('auth')
                     } else {
                       setStatusTab(tab)
@@ -322,8 +328,13 @@ export default function App() {
       )}
       {openModal === 'guide' && (
         <OnboardingModal
-          onClose={() => setOpenModal(null)}
-          onComplete={() => localStorage.setItem('foundit_onboarding_seen', 'true')}
+          onClose={() => {
+            try { localStorage.setItem('foundit_onboarding_seen', 'true') } catch { /* Storage may be disabled. */ }
+            setOpenModal(null)
+          }}
+          onComplete={() => {
+            try { localStorage.setItem('foundit_onboarding_seen', 'true') } catch { /* Storage may be disabled. */ }
+          }}
         />
       )}
       {openModal === 'policies' && <PoliciesModal onClose={() => setOpenModal(null)} />}

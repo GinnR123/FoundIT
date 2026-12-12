@@ -8,12 +8,18 @@ const SESSION_KEY = 'foundit.session'
 
 function getSession() {
   try {
-    const raw = localStorage.getItem(SESSION_KEY)
+    // Remove any legacy persistent session so closing this tab signs out.
+    try { localStorage.removeItem(SESSION_KEY) } catch { /* Legacy key may not be accessible. */ }
+    const raw = sessionStorage.getItem(SESSION_KEY)
     const parsed = raw ? JSON.parse(raw) : null
     return parsed && typeof parsed.id === 'number' ? parsed : null
   } catch {
     return null
   }
+}
+
+function writeSession(session) {
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)) } catch { /* The current page can still use the in-memory session. */ }
 }
 
 async function fetchJSON(url, options = {}) {
@@ -140,6 +146,10 @@ export async function updateItem(id, payload) {
   })
 }
 
+export async function refreshAnalytics() {
+  return fetchJSON(`${API_BASE}/analytics/refresh`, { method: 'POST' })
+}
+
 export async function deleteItem(id) {
   return fetchJSON(`${API_BASE}/items/${id}`, { method: 'DELETE' })
 }
@@ -179,7 +189,7 @@ export async function loginUser(email, password) {
     const user = users.find((u) => u.email.toLowerCase() === String(email).toLowerCase())
     if (!user) throw new Error('No account found with that email', { cause: error })
     const session = { id: user.id, full_name: user.full_name, email: user.email, role: user.role }
-    writeJSON(SESSION_KEY, session)
+    writeSession(session)
     return session
   }
 }
@@ -198,7 +208,7 @@ export async function registerUser(full_name, email, password) {
     const user = { id, full_name, email, role: 'user' }
     if (!writeJSON(USERS_KEY, [...users, user])) throw new Error('Could not register', { cause: error })
     const session = { id, full_name, email, role: 'user' }
-    writeJSON(SESSION_KEY, session)
+    writeSession(session)
     return session
   }
 }
@@ -207,7 +217,7 @@ function persistSession(result) {
   const user = result?.user
   if (!user || !result.token) throw new Error('The server returned an invalid sign-in response.')
   const session = { ...user, token: result.token }
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)) } catch { /* session is still usable in memory */ }
+  writeSession(session)
   return session
 }
 
@@ -241,7 +251,10 @@ export async function searchFinder(query, dateRange = {}) {
   }
 }
 
-export function logoutUser() { localStorage.removeItem(SESSION_KEY) }
+export function logoutUser() {
+  try { sessionStorage.removeItem(SESSION_KEY) } catch { /* Continue clearing the legacy key. */ }
+  try { localStorage.removeItem(SESSION_KEY) } catch { /* Clear the legacy key when storage allows it. */ }
+}
 
 // --- Geocoding (OpenStreetMap Nominatim) ---
 const GEOCODE_MIN_INTERVAL = 1000

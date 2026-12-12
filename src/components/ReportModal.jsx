@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { Crosshair, LocateFixed, MapPin, ImagePlus, Crop, Trash2, Maximize2, Minimize2 } from 'lucide-react'
+import { Crosshair, MapPin, ImagePlus, Crop, Trash2, Maximize2, Minimize2 } from 'lucide-react'
 import Modal from './Modal'
-import { createItem, geocodeLocation, scanImage, uploadImage } from '../services/api'
+import { createItem, scanImage, uploadImage } from '../services/api'
 import useLeafletMap from '../hooks/useLeafletMap'
 import { useReportDraft } from '../hooks/useReportDraft'
 import { CATEGORIES } from '../data/categories'
@@ -25,12 +25,17 @@ const EMPTY_FORM = {
 }
 
 export default function ReportModal({ onClose, onCreated }) {
-  const { draft, restored, setRestored, saveDraft, clearDraft } = useReportDraft()
-  const [form, setForm] = useState(EMPTY_FORM)
+  const { draft, restored, saveDraft, clearDraft } = useReportDraft()
+  const [form, setForm] = useState(() => draft ? {
+    ...EMPTY_FORM,
+    ...draft,
+    contact_info: '',
+    contact_public: false,
+  } : EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [geoState, setGeoState] = useState(null) // null | 'locating' | error message
-  const [geoLookup, setGeoLookup] = useState(null) // null | 'looking' | result/fallback message
+  const [geoLookup, setGeoLookup] = useState(null) // geocoder status or fallback message
   const [photo, setPhoto] = useState(null)
   const [photoPreview, setPhotoPreview] = useState(null)
   const [scan, setScan] = useState(null)
@@ -116,21 +121,6 @@ export default function ReportModal({ onClose, onCreated }) {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  useEffect(() => {
-    if (draft && !restored) {
-      setForm((prev) => ({
-        ...EMPTY_FORM,
-        ...draft,
-        // Ensure strings are not null/undefined
-        title: draft.title || '',
-        description: draft.description || '',
-        location_name: draft.location_name || '',
-        contact_info: draft.contact_info || '',
-      }))
-      setRestored(true)
-    }
-  }, [draft, restored, setRestored])
-
   function set(field, value) {
     const nextForm = { ...form, [field]: value }
     setForm(nextForm)
@@ -165,8 +155,10 @@ export default function ReportModal({ onClose, onCreated }) {
         fillOpacity: 0.8,
       }).addTo(map)
     }
-    setForm((f) => ({ ...f, latitude, longitude }))
-  }, [mapRef])
+    const next = { ...form, latitude, longitude }
+    setForm(next)
+    saveDraft(next)
+  }, [mapRef, saveDraft, form])
 
   useEffect(() => {
     const map = mapRef.current
@@ -181,7 +173,9 @@ export default function ReportModal({ onClose, onCreated }) {
       pickerMarkerRef.current.remove()
       pickerMarkerRef.current = null
     }
-    setForm((f) => ({ ...f, latitude: undefined, longitude: undefined }))
+    const next = { ...form, latitude: undefined, longitude: undefined }
+    setForm(next)
+    saveDraft(next)
   }
 
   async function handleSearchMap(e) {
@@ -352,24 +346,7 @@ export default function ReportModal({ onClose, onCreated }) {
               aria-invalid={!!errors.location_name}
               className={inputCls}
             />
-            <button
-              type="button"
-              onClick={handleSearchMap}
-              style={{ display: 'none' }}
-              disabled={!form.location_name.trim() || geoLookup === 'looking'}
-              title="Search the location on the map"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:min-h-0"
-            >
-              <LocateFixed size={13} aria-hidden="true" />
-              {geoLookup === 'looking' ? 'Searching…' : 'Find on map'}
-            </button>
           </div>
-          <p className="mt-1 text-[11px] text-ink-soft">
-            "Find on map" sends the typed location text to OpenStreetMap Nominatim.
-          </p>
-          {geoLookup && geoLookup !== 'looking' && (
-            <p className="mt-1 text-[12px] text-lost" role="alert">{geoLookup}</p>
-          )}
           {errors.location_name && <p className="mt-1 text-[12px] text-lost" role="alert">{errors.location_name}</p>}
         </div>
 

@@ -22,13 +22,13 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
     ? 'border border-line hover:border-ink'
     : 'border-b border-line last:border-b-0'
   return (
-    <button
-      type="button"
-      onClick={() => onClick(item)}
-      className={`block w-full ${cardStyle} bg-surface px-4 py-3 text-left hover:bg-paper focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent ${
-        muted ? 'opacity-60' : ''
-      }`}
-    >
+    <article className={`${cardStyle} bg-surface ${muted ? 'opacity-60' : ''}`}>
+      <div className="flex items-stretch">
+      <button
+        type="button"
+        onClick={() => onClick(item)}
+        className="min-w-0 flex-1 px-4 py-3 text-left hover:bg-paper focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent"
+      >
       <div className="flex items-center gap-2">
         <StatusBadge type={item.type} status={item.status} />
         {item.matched_item_id != null && (
@@ -56,12 +56,14 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
             <span className="shrink-0">{item.category}</span>
           </div>
         </div>
-        {item.image_url && (
-          <button type="button" onClick={(e) => { e.stopPropagation(); onClick(item, true) }} className="cursor-zoom-in outline-none">
-            <img src={item.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-sm border border-line object-cover sm:h-16 sm:w-16" />
-          </button>
-        )}
       </div>
-    </button>
+      </button>
+      {item.image_url && (
+        <button type="button" onClick={() => onClick(item)} aria-label={`Open report and photo of ${item.title}`} className="mr-4 self-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <img src={item.image_url} alt="" loading="lazy" className="h-14 w-14 rounded-sm border border-line object-cover sm:h-16 sm:w-16" />
+        </button>
+      )}
+      </div>
+    </article>
   )
 }

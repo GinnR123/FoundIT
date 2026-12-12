@@ -75,7 +75,7 @@ const resolveItem = async (id, user) => {
   return getItemById(id);
 };
 
-const updateItem = async (id, user, data) => {
+const getEditableItem = async (id, user) => {
   const item = await getItemById(id);
   if (!item || item.deleted_at) {
     const err = new Error('Item not found');
@@ -87,10 +87,34 @@ const updateItem = async (id, user, data) => {
     err.status = 403;
     throw err;
   }
+  return item;
+};
+
+const updateItem = async (id, user, data, existingItem) => {
+  const item = existingItem || await getEditableItem(id, user);
+  if (!item || item.deleted_at) {
+    const err = new Error('Item not found');
+    err.status = 404;
+    throw err;
+  }
+  if (Number(user.id) !== Number(item.user_id) && user.role !== 'ADMIN') {
+    const err = new Error('Forbidden');
+    err.status = 403;
+    throw err;
+  }
+
+  const requiredTextFields = ['title', 'description', 'category', 'location_name', 'area_type', 'contact_info'];
+  if (!data || requiredTextFields.some((field) => typeof data[field] !== 'string' || !data[field].trim())) {
+    const err = new Error('Required report fields must be non-empty strings.');
+    err.status = 400;
+    throw err;
+  }
+
+  const contactPublic = data.contact_public === true || data.contact_public === 1 || data.contact_public === '1' || data.contact_public === 'true';
 
   const updates = [
     data.title.trim(), data.description.trim(), data.category, data.location_name.trim(), data.area_type,
-    data.contact_info.trim(), data.contact_public ? 1 : 0,
+    data.contact_info.trim(), contactPublic ? 1 : 0,
     data.latitude == null || data.latitude === '' ? null : Number(data.latitude),
     data.longitude == null || data.longitude === '' ? null : Number(data.longitude)
   ];
@@ -126,6 +150,7 @@ const deleteItem = async (id, user) => {
 module.exports = {
   getAllItems,
   getItemById,
+  getEditableItem,
   createItem,
   resolveItem,
   updateItem,

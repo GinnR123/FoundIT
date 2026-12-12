@@ -71,4 +71,5 @@ Community Lost & Found Platform backend built with Node.js, Express, and MySQL o
 - **POST /api/ai/search** — Search open items by keyword query and date range (`{ query, dateRange }`)
 
 ### Analytics & Insights
-- **GET /api/analytics/insights** — Retrieve warehouse KPIs, category and generalized area type counts, and report frequency. Sparse area groups are combined for privacy; refresh ETL after report changes.
+- **GET /api/analytics/insights** — Retrieve warehouse KPIs, category and generalized area type counts, and report frequency. Sparse area groups are combined for privacy.
+- **POST /api/analytics/refresh** — Authenticated ADMIN only; refreshes warehouse data from current undeleted reports.

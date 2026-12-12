@@ -38,6 +38,8 @@ FoundIt is a community Lost & Found application. This repository contains a Reac
 
 The browser loads items from GET /api/items into App state. The API client attaches a JWT Authorization Bearer value. Report creation, editing, login, and Finder call their corresponding routes. Express routes call service modules using parameterized mysql2 queries.
 
+Authentication sessions are stored in `sessionStorage`, so they survive a page refresh but are cleared when the tab closes. Each tab signs in independently. Report drafts and other app data use separate storage keys.
+
 Leaflet places markers where coordinates exist. Coordinates are normalized and validated to WGS84 bounds before submission. Users can pin manually, use geolocation, or search via Nominatim.
 
 The ETL copies operational reports into dw\_ tables. Insights reads these warehouse tables. A "Refresh Data" action triggers the ETL process on-demand.
@@ -47,7 +49,7 @@ The ETL copies operational reports into dw\_ tables. Insights reads these wareho
 - **Onboarding:** A 4-step interactive walkthrough (`OnboardingModal`) for new visitors, replayable from the Navbar.
 - **Advanced Filtering:** "My Reports" tab for personal report management and "Essentials Only" chip for high-priority items.
 - **Map Upgrades:** Status-colored SVG markers, map legend, "Reset View" snapping, and Nominatim "Search place" in the map picker.
-- **Report Management:** Auto-saving drafts in `localStorage`, photo replacement during editing, and full-screen map picker mode.
+- **Report Management:** Draft reports are autosaved in `localStorage` without persisting contact information; owners/admins can replace or remove an attached photo while editing. Map pin coordinates remain unchanged when editing.
 - **Media:** Full-screen photo lightboxes for close inspection of item details.
 - **Keyboard Shortcuts:** `/` to focus search and `Escape` to close overlays.
 - **Stability:** Global `ErrorBoundary` integration for resilient UI rendering.
@@ -64,7 +66,7 @@ Warehouse tables (prefixed `dw_`) track dates, categories, locations, and fact r
 ## 7. API documentation highlights
 
 - **PATCH /api/items/:id:** Supports multipart/form-data for updating text and replacing/removing photos.
-- **POST /api/analytics/refresh:** Triggers the warehouse ETL process without process termination.
+- **POST /api/analytics/refresh:** Requires an authenticated ADMIN and triggers the warehouse ETL process.
 - **GET /api/items:** Privacy-aware endpoint that strips `contact_info` unless the caller is the owner/admin or the report is marked public.
 
 ## 8. Development and Environment
@@ -77,3 +79,7 @@ Frontend reads `VITE_API_BASE_URL` (falls back to local port 5000). Backend requ
 - Normalized global coordinates to prevent Leaflet wrapping errors.
 - Resolved race conditions in the Insights warehouse refresh action.
 - Ensured consistent styling across mobile and desktop views using Tailwind CSS 4.
+- Fixed multipart checkbox parsing so unchecked public-contact consent stays private during report edits.
+- Made the edit upload optional, restored field validation, and verified item ownership before sending images to Cloudinary. Replaced/removed Cloudinary images are cleaned up after a successful database update.
+- Fixed nested buttons in report cards and the default map view for Davao City.
+- The Insights refresh action is now administrator-only and sends the stored auth token.

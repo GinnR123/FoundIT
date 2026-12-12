@@ -61,7 +61,19 @@ const uploadImageBuffer = (buffer, options = {}) => {
   });
 };
 
+const deleteImage = async (publicId, options = {}) => {
+  if (!publicId) return;
+  const client = options.cloudinaryClient || getConfiguredCloudinary();
+  const result = await client.uploader.destroy(publicId, { resource_type: 'image' });
+  if (result?.result !== 'ok' && result?.result !== 'not found') {
+    const err = new Error('Cloudinary could not remove the previous image.');
+    err.status = 502;
+    throw err;
+  }
+};
+
 module.exports = {
   uploadImageBuffer,
+  deleteImage,
   isCloudinaryConfigured
 };

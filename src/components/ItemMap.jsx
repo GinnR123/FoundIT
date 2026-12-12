@@ -60,10 +60,8 @@ function buildPopup(item, onSelect) {
 }
 
 export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectItem, expanded = false }) {
-  const { containerRef, mapRef, invalidateSize } = useLeafletMap({})
+  const { containerRef, mapRef, invalidateSize } = useLeafletMap({ center: [7.07, 125.61], zoom: 12 })
 
-  const DEFAULT_CENTER = [40.7128, -74.0060]
-  const DEFAULT_ZOOM = 13
   const markersRef = useRef(new Map())
   const onSelectRef = useRef(onSelectItem)
 
@@ -99,9 +97,8 @@ export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectIt
       (it) => it.latitude != null && it.longitude != null
     )
     for (const item of withCoords) {
-      const isSelected = item.id === focusItemId
       const marker = L.marker([item.latitude, item.longitude], {
-        icon: createCustomIcon(item.type, item.status, isSelected),
+        icon: createCustomIcon(item.type, item.status),
       })
       marker.bindPopup(buildPopup(item, (id) => onSelectRef.current?.(id)))
       marker.addTo(layer)
@@ -115,6 +112,13 @@ export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectIt
       markers.clear()
     }
   }, [items, mapRef, fitBounds])
+
+  useEffect(() => {
+    for (const item of items) {
+      const marker = markersRef.current.get(item.id)
+      if (marker) marker.setIcon(createCustomIcon(item.type, item.status, item.id === focusItemId))
+    }
+  }, [items, focusItemId])
 
   useEffect(() => {
     const map = mapRef.current

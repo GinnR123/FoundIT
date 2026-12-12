@@ -4,7 +4,7 @@ const itemService = require('../services/itemService');
 const { validate } = require('../middleware/validate');
 const { requireAuth, optionalAuth } = require('../middleware/authMiddleware');
 
-const { handleImageUpload } = require('../middleware/uploadMiddleware');
+const { handleOptionalImageUpload } = require('../middleware/uploadMiddleware');
 const cloudinaryService = require('../services/cloudinaryService');
 
 router.get('/', optionalAuth, async (req, res, next) => {
@@ -34,21 +34,39 @@ router.patch('/:id/resolve', requireAuth, async (req, res, next) => {
   }
 });
 
-router.patch('/:id', requireAuth, handleImageUpload, async (req, res, next) => {
+router.patch('/:id', requireAuth, handleOptionalImageUpload, validate(['title', 'description', 'category', 'location_name', 'area_type', 'contact_info']), async (req, res, next) => {
+  let uploadedImage;
+  let updateSucceeded = false;
   try {
+    const existingItem = await itemService.getEditableItem(req.params.id, req.user);
     const data = req.body;
     if (req.file) {
-      const result = await cloudinaryService.uploadImageBuffer(req.file.buffer);
-      data.image_url = result.image_url;
-      data.image_public_id = result.image_public_id;
+      uploadedImage = await cloudinaryService.uploadImageBuffer(req.file.buffer);
+      data.image_url = uploadedImage.image_url;
+      data.image_public_id = uploadedImage.image_public_id;
     }
     if (data.remove_image === 'true') {
       data.image_url = null;
       data.image_public_id = null;
     }
-    const updated = await itemService.updateItem(req.params.id, req.user, data);
+    const updated = await itemService.updateItem(req.params.id, req.user, data, existingItem);
+    updateSucceeded = true;
+    if (data.image_url !== undefined && existingItem.image_public_id && existingItem.image_public_id !== data.image_public_id) {
+      try {
+        await cloudinaryService.deleteImage(existingItem.image_public_id);
+      } catch (cleanupError) {
+        console.error('Could not remove replaced report image:', cleanupError.message);
+      }
+    }
     res.json(updated);
   } catch (err) {
+    if (uploadedImage && !updateSucceeded) {
+      try {
+        await cloudinaryService.deleteImage(uploadedImage.image_public_id);
+      } catch (cleanupError) {
+        console.error('Could not remove unlinked report image:', cleanupError.message);
+      }
+    }
     next(err);
   }
 });

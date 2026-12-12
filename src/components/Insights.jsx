@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BarChart2, TrendingUp, MapPin, Calendar, RefreshCw } from 'lucide-react'
 import { getCategoryLabel } from '../data/categories'
+import { refreshAnalytics } from '../services/api'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '')
 const AREA_LABELS = {
@@ -18,7 +19,7 @@ async function fetchInsights() {
   return res.json()
 }
 
-export default function Insights() {
+export default function Insights({ session }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -35,8 +36,7 @@ export default function Insights() {
     try {
       setRefreshing(true)
       setRefreshMsg(null)
-      const res = await fetch(`${API_BASE}/analytics/refresh`, { method: 'POST' })
-      if (!res.ok) throw new Error('Refresh failed')
+      await refreshAnalytics()
       await load()
       setRefreshMsg('Warehouse refreshed successfully.')
     } catch {
@@ -76,7 +76,7 @@ export default function Insights() {
         <p className="mt-2 text-sm text-ink-soft">A quick view of lost and found activity in the community.</p>
       </div>
       <div className="flex flex-col items-end gap-2">
-        <button
+        {session?.role === 'ADMIN' && <button
           type="button"
           onClick={handleRefresh}
           disabled={refreshing}
@@ -84,9 +84,9 @@ export default function Insights() {
         >
           <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
           {refreshing ? 'Refreshing…' : 'Refresh Data'}
-        </button>
+        </button>}
         <p className="text-xs text-ink-soft">{refreshed ? `Updated ${refreshed}` : 'Refresh time unavailable'}</p>
-        {refreshMsg && <p className="text-xs text-accent">{refreshMsg}</p>}
+        {refreshMsg && <p className={`text-xs ${refreshMsg.startsWith('Failed') ? 'text-lost' : 'text-accent'}`} role="status">{refreshMsg}</p>}
       </div>
     </div>
 
