@@ -15,6 +15,12 @@ This file records changes made to project files during Codex work. New entries a
 - Added anti-scam and safer-handoff guidance, and disclosures for Google sign-in, Cloudinary, OpenStreetMap/Nominatim, and optional Gemini processing.
 - Corrected statements to match the current app: account sign-in does not verify real-world identity; report pins may be visible; report deletion is soft deletion; Cloudinary images are not currently removed automatically on report deletion; self-service account deletion is not available.
 
+### Community-wide wording
+
+- Replaced school/campus-specific product copy and mock/demo reports with general community locations and language. Updated sample-search examples to residential/public places.
+- Changed the user-facing area label from “Academic area” to “Public building or service.” The `ACADEMIC` enum remains only as a legacy database/API value so existing production data does not require an immediate schema migration.
+- Verification: `git diff --check` passed; tests were not run.
+
 ### Automatic Insights refresh
 
 - The backend now schedules a debounced warehouse ETL refresh after report creation, edits, resolution, and soft deletion. Concurrent changes are coalesced and an in-progress refresh is rerun if more changes arrive.

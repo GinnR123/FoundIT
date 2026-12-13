@@ -94,6 +94,7 @@ FoundIt is a community lost-and-found application. The root directory is a React
 - User asked whether to include k6 tests; performance artifacts are under `tests/performance/` and `docs/`.
 - Most recent asks: make Insights refresh automatic, deploy latest Railway commit, and replace favicon with supplied image.
 - Current policy modal follow-up: adapted the teammate's draft instead of copying it verbatim. The new tabs disclose actual behavior (soft-delete retention, Cloudinary image retention, visible map pins, no self-service account deletion, no real-world identity/ownership verification) and add safety advice. Do not reintroduce the teammate's unverified email address or advice to share device unlock codes.
+- Audience wording: FoundIt is a general community Lost & Found app, not a school/campus app. User-facing area labels and mock/demo records use public/community locations. The database/API's `ACADEMIC` area value remains as a legacy key for compatibility; it is displayed as “Public building or service” / “Public buildings and services.”
 
 ## Commands and deployment notes
 

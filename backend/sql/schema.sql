@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS items (
   description TEXT NOT NULL,
   category VARCHAR(50) NOT NULL,
   location_name VARCHAR(150) NOT NULL,
+  -- ACADEMIC is a legacy stored value displayed in the UI as a public building/service area.
   area_type ENUM('ACADEMIC','DINING','RECREATION','OUTDOOR','OTHER') NOT NULL DEFAULT 'OTHER',
   latitude DOUBLE NULL,
   longitude DOUBLE NULL,

@@ -5,7 +5,7 @@ import { refreshAnalytics } from '../services/api'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '')
 const AREA_LABELS = {
-  ACADEMIC: 'Academic areas',
+  ACADEMIC: 'Public buildings and services',
   DINING: 'Food and dining',
   RECREATION: 'Recreation and sports',
   OUTDOOR: 'Outdoor areas',

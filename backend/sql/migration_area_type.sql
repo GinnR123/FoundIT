@@ -7,9 +7,9 @@ ALTER TABLE items
 
 UPDATE items
 SET area_type = CASE
-  WHEN LOWER(location_name) REGEXP 'library|classroom|lecture|lab|department|building|chapel|dorm|campus|school|university' THEN 'ACADEMIC'
   WHEN LOWER(location_name) REGEXP 'cafeteria|food|dining|restaurant|canteen|cafe|mall' THEN 'DINING'
   WHEN LOWER(location_name) REGEXP 'sports|gym|court|stadium|field|pool|recreation' THEN 'RECREATION'
   WHEN LOWER(location_name) REGEXP 'park|garden|gate|street|road|plaza|outdoor' THEN 'OUTDOOR'
+  WHEN LOWER(location_name) REGEXP 'library|community|civic|municipal|government|station|museum|clinic|hospital|building|chapel|facility|service' THEN 'ACADEMIC'
   ELSE 'OTHER'
 END;

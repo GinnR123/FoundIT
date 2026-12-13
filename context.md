@@ -48,6 +48,7 @@ The ETL copies operational reports into dw\_ tables. Insights reads these wareho
 
 - **Onboarding:** A 4-step interactive walkthrough (`OnboardingModal`) for new visitors, replayable from the Navbar.
 - **Policies and safety:** The Terms & Privacy modal has separate Terms, Privacy, and Safety Rules tabs with accurate data/third-party disclosures and anti-scam guidance.
+- **General audience:** Product copy and demo listings use community/public-place wording. The database/API still uses the legacy `ACADEMIC` area enum value for compatibility; the forms and Insights label it as public buildings and services.
 - **Advanced Filtering:** "My Reports" tab for personal report management and "Essentials Only" chip for high-priority items.
 - **Map Upgrades:** Status-colored SVG markers, map legend, "Reset View" snapping, and Nominatim "Search place" in the map picker.
 - **Report Management:** Draft reports are autosaved in `localStorage` without persisting contact information; owners/admins can replace or remove an attached photo while editing. Map pin coordinates remain unchanged when editing.

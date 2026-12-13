@@ -107,7 +107,7 @@ const geminiSemanticSearch = async (aiClient, items, query) => {
   }));
 
   const prompt = [
-    'You are the AI search assistant for FoundIt, a campus/community Lost & Found application.',
+    'You are the AI search assistant for FoundIt, a community Lost & Found application.',
     'Analyze the user search query and select ONLY the matching items from the provided OPEN items list.',
     'Match based on semantic meaning, synonyms, item attributes, categories, locations, and likely typos.',
     'Rules:',

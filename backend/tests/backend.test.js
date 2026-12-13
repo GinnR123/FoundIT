@@ -33,7 +33,7 @@ test('matchService v2: multi-feature scoring and scoreBreakdown', () => {
     type: 'LOST',
     category: 'Wallet / Bag',
     title: 'Black leather wallet',
-    description: 'Bifold wallet with school ID',
+    description: 'Bifold wallet with membership card',
     location_name: 'Main Library',
     latitude: 14.6507,
     longitude: 121.1029,
@@ -79,7 +79,7 @@ test('matchService v2: multi-feature scoring and scoreBreakdown', () => {
 test('aiFinderService offline deterministic keyword fallback', () => {
   const items = [
     { id: 1, title: 'Black leather wallet', description: 'Bifold', category: 'Wallet / Bag', location_name: 'Main Library' },
-    { id: 2, title: 'Student ID card', description: 'Blue lanyard', category: 'ID / Document', location_name: 'Engineering' }
+    { id: 2, title: 'Photo ID card', description: 'Blue lanyard', category: 'ID / Document', location_name: 'Community Center' }
   ];
 
   const result = deterministicKeywordSearch(items, 'wallet');

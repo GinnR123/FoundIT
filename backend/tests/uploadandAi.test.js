@@ -169,7 +169,7 @@ test('Feature 4 & 5: Cloudinary uploads and AI image scanning', async (t) => {
         generateContent: async () => ({
           text: JSON.stringify({
             flagged: true,
-            reasons: ['Student ID card number and full name are visible']
+            reasons: ['Identity card number and full name are visible']
           })
         })
       }
@@ -182,7 +182,7 @@ test('Feature 4 & 5: Cloudinary uploads and AI image scanning', async (t) => {
     );
 
     assert.equal(result.flagged, true);
-    assert.deepEqual(result.reasons, ['Student ID card number and full name are visible']);
+    assert.deepEqual(result.reasons, ['Identity card number and full name are visible']);
     assert.equal(result.scan_unavailable, false);
     assert.equal(result.disclaimer, aiVisionService.SCAN_DISCLAIMER);
   });

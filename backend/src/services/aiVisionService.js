@@ -82,10 +82,10 @@ const scanImageForSensitiveData = async (buffer, mimeType, options = {}) => {
     'You are a privacy safety scanner for FoundIt, a community Lost & Found platform.',
     'Inspect the uploaded image to check whether it visibly exposes sensitive personal information (PII) that should not be posted publicly.',
     'Flag the image (flagged: true) ONLY if you detect clear visual evidence of:',
-    '- Student IDs, national/government IDs, driver\'s licenses, or passports',
+    '- Personal identity cards, national/government IDs, driver\'s licenses, or passports',
     '- Credit/debit cards, bank cards, or financial account numbers',
     '- Visible home/residential street addresses or private contact details on labels/envelopes',
-    '- Confidential personal, medical, or academic documents',
+    '- Confidential personal, medical, or work-related documents',
     'Do NOT flag ordinary lost/found items (backpacks, keys, water bottles, electronics, clothing, pets) unless sensitive documents/cards/addresses are visibly exposed.',
     'If flagged is false, return an empty array [] for reasons.'
   ].join('\n');

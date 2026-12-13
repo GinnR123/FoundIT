@@ -67,7 +67,7 @@ export default function PoliciesModal({ onClose }) {
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
-        <p className="text-xs text-ink-soft">Questions or account-removal requests? Contact your FoundIt project administrator through your school’s official support channel.</p>
+        <p className="text-xs text-ink-soft">Questions or account-removal requests? Contact the FoundIt project administrator through the official support channel for this service.</p>
         <button type="button" onClick={onClose} className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-accent px-5 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Close</button>
       </div>
     </Modal>
@@ -94,7 +94,7 @@ function TermsContent() {
 function PrivacyContent() {
   return <>
     <Section title="Information in the service">
-      <p>FoundIt stores account name and email, report details, the location text and map pin you submit, and any optional contact details or photos you add. Do not post passwords, one-time codes, financial details, government or student ID numbers, home addresses, or private documents.</p>
+      <p>FoundIt stores account name and email, report details, the location text and map pin you submit, and any optional contact details or photos you add. Do not post passwords, one-time codes, financial details, personal ID numbers, home addresses, or private documents.</p>
     </Section>
 
     <Callout icon={MapPin} title="Report locations can be visible">
@@ -105,7 +105,7 @@ function PrivacyContent() {
       <ul className="list-disc space-y-2 pl-5 marker:text-accent">
         <li>Contact details are private by default. The report owner and administrators can see them; other visitors can see them only when the owner chooses to make them public.</li>
         <li>You can edit or delete your own reports. Deleting hides a report from the public feed and Insights, but the database keeps a soft-deleted record. The current app does not automatically remove its image from Cloudinary.</li>
-        <li>This pilot has no self-service account deletion. Contact the project administrator through your school’s official support channel to request account removal.</li>
+        <li>This pilot has no self-service account deletion. Contact the project administrator through the service’s official support channel to request account removal.</li>
       </ul>
     </Section>
 
@@ -130,10 +130,10 @@ function SafetyContent() {
 
     <Section title="Safer handoffs">
       <ol className="list-decimal space-y-3 pl-5 marker:font-semibold marker:text-accent">
-        <li><strong className="text-ink">Choose a public place.</strong> Meet during daylight in a busy, well-lit location. Use campus security or another staffed public place when available.</li>
+        <li><strong className="text-ink">Choose a public place.</strong> Meet during daylight in a busy, well-lit location. Use a security desk, staffed public building, or other supervised place when available.</li>
         <li><strong className="text-ink">Bring someone you trust.</strong> Avoid meeting a stranger alone; tell someone where you are going.</li>
         <li><strong className="text-ink">Verify without revealing secrets.</strong> Ask the claimant to describe a detail not shown in the post. Do not disclose or request passwords, one-time codes, full ID numbers, or device unlock codes.</li>
-        <li><strong className="text-ink">Stop if something feels wrong.</strong> Leave, stop communicating, and report suspicious behavior to the project administrator or appropriate campus safety staff.</li>
+        <li><strong className="text-ink">Stop if something feels wrong.</strong> Leave, stop communicating, and report suspicious behavior to the project administrator or appropriate local safety personnel.</li>
       </ol>
     </Section>
 

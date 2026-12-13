@@ -360,7 +360,7 @@ export default function ReportModal({ onClose, onCreated }) {
             className={`mt-1 ${inputCls} ${errors.area_type ? 'border-lost' : ''}`}
           >
             <option value="">Choose a broad area</option>
-            <option value="ACADEMIC">Academic area</option>
+            <option value="ACADEMIC">Public building or service</option>
             <option value="DINING">Food and dining</option>
             <option value="RECREATION">Recreation and sports</option>
             <option value="OUTDOOR">Outdoor area</option>

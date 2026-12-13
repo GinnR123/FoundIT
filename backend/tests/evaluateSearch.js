@@ -11,7 +11,7 @@ const BENCHMARK_QUERIES = [
   // 1. Exact Wording Matches (4 queries)
   { id: 'Q01', category: 'Exact Wording', query: 'Blue water bottle', expected_ids: [30, 31] },
   { id: 'Q02', category: 'Exact Wording', query: 'Green backpack', expected_ids: [15, 16] },
-  { id: 'Q03', category: 'Exact Wording', query: 'Biology lab manual', expected_ids: [21, 22] },
+  { id: 'Q03', category: 'Exact Wording', query: 'Spiral-bound reference manual', expected_ids: [21, 22] },
   { id: 'Q04', category: 'Exact Wording', query: 'USB flash drive 32GB', expected_ids: [29] },
 
   // 2. Synonyms & Paraphrases (5 queries)
@@ -19,7 +19,7 @@ const BENCHMARK_QUERIES = [
   { id: 'Q06', category: 'Synonyms / Paraphrase', query: 'eyeglasses spectacles', expected_ids: [27, 28] },
   { id: 'Q07', category: 'Synonyms / Paraphrase', query: 'silver jewelry pendant', expected_ids: [23, 24] },
   { id: 'Q08', category: 'Synonyms / Paraphrase', query: 'thumb drive memory stick', expected_ids: [29] },
-  { id: 'Q09', category: 'Synonyms / Paraphrase', query: 'ginger kitten near dorms', expected_ids: [17, 18] },
+  { id: 'Q09', category: 'Synonyms / Paraphrase', query: 'ginger kitten near apartments', expected_ids: [17, 18] },
 
   // 3. Vague / Natural-Language Descriptions (4 queries)
   { id: 'Q10', category: 'Vague Description', query: 'something to drink left in the cafeteria', expected_ids: [30, 31] },
