@@ -7,6 +7,13 @@ This file records changes made to project files during Codex work. New entries a
 ### Favicon
 
 - Replaced the default SVG favicon with the supplied FoundIt PNG icon and removed the unreferenced old favicon asset.
+- Added `AI_CHAT_MIGRATION_MEMORY.md` with current project architecture, essential file paths, deployment state, recent decisions, and unresolved follow-ups for chat migration. It contains no environment secret values.
+
+### Terms, privacy, and safety guidance
+
+- Reworked `PoliciesModal.jsx` into keyboard-navigable Terms, Privacy, and Safety Rules tabs with concise sections and safety callouts, using the existing accessible modal shell.
+- Added anti-scam and safer-handoff guidance, and disclosures for Google sign-in, Cloudinary, OpenStreetMap/Nominatim, and optional Gemini processing.
+- Corrected statements to match the current app: account sign-in does not verify real-world identity; report pins may be visible; report deletion is soft deletion; Cloudinary images are not currently removed automatically on report deletion; self-service account deletion is not available.
 
 ### Automatic Insights refresh
 
