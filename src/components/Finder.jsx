@@ -62,54 +62,60 @@ export default function Finder({ items, onSelectItem }) {
         className="flex flex-col gap-2"
       >
         <label htmlFor="finder-query" className="sr-only">Search query</label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="finder-query"
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. Unclaimed tumblers from Nov 10 to Nov 17"
-            className="h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink"
+            className="h-11 min-w-0 w-full flex-1 rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink"
           />
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Search size={15} aria-hidden="true" />
-            {loading ? 'Searching…' : 'Find Items'}
-          </button>
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex h-11 shrink-0 items-center rounded-md border border-line bg-surface px-4 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          >
-            Reset
-          </button>
+          <div className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:shrink-0">
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-md bg-accent px-4 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Search size={15} aria-hidden="true" />
+              {loading ? 'Searching…' : 'Find Items'}
+            </button>
+            <button
+              type="button"
+              onClick={reset}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-line bg-surface px-4 text-sm text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              Reset
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="finder-from" className="text-[12px] text-ink-soft">From</label>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <label htmlFor="finder-from" className="text-[12px] text-ink-soft">From</label>
           <input
             id="finder-from" type="date" value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="h-11 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-8"
+            className="h-11 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-8 sm:w-auto"
           />
-          <label htmlFor="finder-to" className="text-[12px] text-ink-soft">To</label>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <label htmlFor="finder-to" className="text-[12px] text-ink-soft">To</label>
           <input
             id="finder-to" type="date" value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="h-11 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-8"
+            className="h-11 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink sm:h-8 sm:w-auto"
           />
+          </div>
         </div>
 
-        <div className="mt-1 flex flex-wrap gap-2">
+        <div className="no-scrollbar mt-1 flex flex-nowrap gap-2 overflow-x-auto overscroll-x-contain md:flex-wrap md:overflow-visible">
           {CHIPS.map((chip) => (
             <button
               key={chip}
               type="button"
               onClick={() => { setQuery(chip); run(chip, '', '') }}
-              className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-3 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5"
+              className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-line bg-surface px-3 text-[12px] text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5"
             >
               {chip}
             </button>

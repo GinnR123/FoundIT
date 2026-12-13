@@ -59,7 +59,7 @@ function buildPopup(item, onSelect) {
   return el
 }
 
-export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectItem, expanded = false }) {
+export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectItem, expanded = false, visible = true }) {
   const { containerRef, mapRef, invalidateSize } = useLeafletMap({ center: [7.07, 125.61], zoom: 12 })
 
   const markersRef = useRef(new Map())
@@ -136,8 +136,10 @@ export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectIt
   }, [invalidateSize])
 
   useEffect(() => {
-    if (expanded) invalidateSize()
-  }, [expanded, invalidateSize])
+    if (!visible && !expanded) return undefined
+    const frame = window.requestAnimationFrame(() => invalidateSize(false))
+    return () => window.cancelAnimationFrame(frame)
+  }, [visible, expanded, invalidateSize])
 
   return (
     <div className="relative h-full w-full">
@@ -145,7 +147,7 @@ export default function ItemMap({ items, focusItemId, onFocusHandled, onSelectIt
       <button
         type="button"
         onClick={fitBounds}
-        className="absolute right-3 top-3 z-[500] inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface/95 text-ink shadow-sm hover:border-line-strong hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className={`absolute right-3 z-[500] inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface/95 text-ink shadow-sm hover:border-line-strong hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${expanded ? 'top-3' : 'top-16 sm:top-14'}`}
         title="Reset map view"
         aria-label="Reset map view"
       >

@@ -69,6 +69,15 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
           </div>
           <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong xl:block" />
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-paper hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
+              aria-label="How it works"
+              title="How it works"
+            >
+              <HelpCircle size={18} aria-hidden="true" />
+            </button>
             {session ? (
               <>
                 <span
@@ -102,10 +111,12 @@ export default function Navbar({ session, view, onNavigate, onOpenAuth, onOpenRe
             <button
               type="button"
               onClick={onOpenReport}
+              aria-label="Report an item"
+              title="Report an item"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 text-sm font-medium text-black hover:bg-[#d6c9b2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:min-h-0"
             >
               <Plus size={15} aria-hidden="true" />
-              Report Item
+              <span className="hidden sm:inline">Report Item</span>
             </button>
           </div>
         </div>

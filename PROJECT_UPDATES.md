@@ -4,6 +4,19 @@ This file records changes made to project files during Codex work. New entries a
 
 ## 2026-12-13
 
+### Responsive mobile and desktop layout
+
+- Added swipeable category, status, and Finder preset rows; responsive Finder search/date controls; a mobile List/Map switch with persistent return-to-list controls in both inline and expanded map views; and a compact mobile onboarding guide button.
+- Kept the Leaflet map mounted when hidden on mobile and invalidate its size after it becomes visible. Desktop keeps the existing two-column feed/map layout.
+- Improved report-card title and photo sizing, hid the redundant mobile hero search button, and added footer breathing room for floating badges.
+- Verification: `git diff --check` and `npm run build` passed. Browser viewport checks remain manual.
+
+### Sign-in and registration modal
+
+- Placed Google sign-in below the email form with a conventional “or” divider, adjusted the Google button to the light outline theme, and set the wrapper color scheme to light to address the white iframe surround seen in Chromium browsers.
+- Made sign-in/create-account labels consistent, combined registration policy acceptance and the policy link, added a password visibility toggle and Google-registration hint, and set an eight-character minimum for newly registered passwords in both frontend and backend validation.
+- Preserved the existing Google OAuth policy-acceptance flow.
+
 ### Favicon
 
 - Replaced the default SVG favicon with the supplied FoundIt PNG icon and removed the unreferenced old favicon asset.

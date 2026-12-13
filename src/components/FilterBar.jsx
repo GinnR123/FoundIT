@@ -30,12 +30,12 @@ export default function FilterBar({ query, onQueryChange, category, onCategoryCh
           <Sparkles size={14} /> Essentials Only
         </button>
       </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by category">
+      <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain md:flex-wrap md:overflow-visible" role="group" aria-label="Filter by category">
         <button
           type="button"
           aria-pressed={category === 'All'}
           onClick={() => onCategoryChange('All')}
-          className={`min-h-11 rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5 ${
+          className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5 ${
             category === 'All'
               ? 'border-line-strong bg-elevated text-ink'
               : 'border-line bg-surface text-ink-soft hover:border-line-strong'
@@ -49,7 +49,7 @@ export default function FilterBar({ query, onQueryChange, category, onCategoryCh
             type="button"
             aria-pressed={category === value}
             onClick={() => onCategoryChange(value)}
-            className={`min-h-11 rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5 ${
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink sm:min-h-8 sm:px-2.5 ${
               category === value
                 ? 'border-line-strong bg-elevated text-ink'
                 : 'border-line bg-surface text-ink-soft hover:border-line-strong'

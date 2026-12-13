@@ -14,6 +14,12 @@ const generateToken = (user) => {
 };
 
 const register = async ({ full_name, email, password, policyVersion }) => {
+  if (typeof password !== 'string' || password.length < 8) {
+    const err = new Error('Password must be at least 8 characters');
+    err.status = 400;
+    throw err;
+  }
+
   if (!policyVersion) {
     const err = new Error('Policy version acceptance is required');
     err.status = 400;

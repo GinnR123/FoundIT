@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { ArrowLeft, Maximize2, Minimize2 } from 'lucide-react'
 import Navbar from './components/Navbar'
 import FilterBar from './components/FilterBar'
 import ItemFeed from './components/ItemFeed'
@@ -32,6 +32,7 @@ export default function App() {
     }
   }) // 'auth' | 'report' | 'guide' | 'policies' | null
   const [view, setView] = useState('feed') // 'feed' | 'finder' | 'insights'
+  const [mobilePane, setMobilePane] = useState('list') // 'list' | 'map'
   const [loadError, setLoadError] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
   const [essentialsOnly, setEssentialsOnly] = useState(false)
@@ -186,7 +187,7 @@ export default function App() {
           <Insights session={session} />
         ) : (
         <>
-        <div className="mb-5 flex flex-col gap-3 border-b border-line-strong pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-3 flex flex-col gap-3 border-b border-line-strong pb-3 sm:mb-5 sm:flex-row sm:items-end sm:justify-between sm:pb-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Community notices</p>
             <h1 className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-[32px]">Lost &amp; Found</h1>
@@ -195,7 +196,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('finder')}
-            className="inline-flex min-h-11 w-fit items-center rounded-md border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="hidden min-h-11 w-fit items-center rounded-md border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:inline-flex"
           >
             Search reports
           </button>
@@ -206,8 +207,8 @@ export default function App() {
           </p>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,58fr)_minmax(400px,42fr)]">
-          <div className="flex flex-col gap-3">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,58fr)_minmax(400px,42fr)]">
+          <div className={`${mobilePane === 'list' ? 'flex' : 'hidden'} min-w-0 flex-col gap-3 lg:flex`}>
             <FilterBar
               query={query}
               onQueryChange={setQuery}
@@ -216,30 +217,36 @@ export default function App() {
               essentialsOnly={essentialsOnly}
               onToggleEssentials={() => setEssentialsOnly(!essentialsOnly)}
             />
-            <div className="flex gap-1 border-b border-line" role="tablist" aria-label="Filter by status">
-              {STATUS_TABS.map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={statusTab === tab}
-                  onClick={() => {
-                    if (tab === 'My Reports' && !session) {
-                      setStatusTab(tab)
-                      setOpenModal('auth')
-                    } else {
-                      setStatusTab(tab)
-                    }
-                  }}
-                  className={`-mb-px min-h-11 border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-8 sm:min-h-0 ${
-                    statusTab === tab
-                      ? 'border-accent text-ink'
-                      : 'border-transparent text-ink-soft hover:text-ink'
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
+            <div className="flex min-w-0 items-center justify-between gap-2 border-b border-line">
+              <div className="no-scrollbar flex min-w-0 flex-1 flex-nowrap overflow-x-auto overscroll-x-contain md:flex-wrap md:overflow-visible" role="tablist" aria-label="Filter by status">
+                {STATUS_TABS.map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusTab === tab}
+                    onClick={() => {
+                      if (tab === 'My Reports' && !session) {
+                        setStatusTab(tab)
+                        setOpenModal('auth')
+                      } else {
+                        setStatusTab(tab)
+                      }
+                    }}
+                    className={`-mb-px min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-8 sm:min-h-0 ${
+                      statusTab === tab
+                        ? 'border-accent text-ink'
+                        : 'border-transparent text-ink-soft hover:text-ink'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+              <div className="grid h-9 shrink-0 grid-cols-2 rounded-lg border border-line bg-paper p-0.5 lg:hidden" role="group" aria-label="Choose list or map">
+                <button type="button" aria-pressed={mobilePane === 'list'} onClick={() => setMobilePane('list')} className={`rounded-md px-2 text-xs font-medium ${mobilePane === 'list' ? 'bg-elevated text-ink' : 'text-ink-soft'}`}>List</button>
+                <button type="button" aria-pressed={mobilePane === 'map'} onClick={() => setMobilePane('map')} className={`rounded-md px-2 text-xs font-medium ${mobilePane === 'map' ? 'bg-elevated text-ink' : 'text-ink-soft'}`}>Map</button>
+              </div>
             </div>
             {statusTab === 'My Reports' && !session && (
               <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">
@@ -256,29 +263,40 @@ export default function App() {
 
           <div className={mapExpanded
             ? 'fixed inset-3 z-[60] flex flex-col rounded-xl border border-line-strong bg-paper p-3 shadow-2xl sm:inset-6 sm:p-4'
-            : 'lg:sticky lg:top-20 lg:h-[min(72vh,680px)]'}
+            : `${mobilePane === 'map' ? 'flex' : 'hidden'} h-[62vh] min-h-[20rem] flex-col lg:sticky lg:top-20 lg:flex lg:h-[min(72vh,680px)]`}
             role={mapExpanded ? 'dialog' : undefined}
             aria-modal={mapExpanded ? 'true' : undefined}
             aria-label={mapExpanded ? 'Expanded reports map' : undefined}
           >
             {mapExpanded && (
-              <div className="flex shrink-0 items-center justify-between border-b border-line px-1 pb-3">
-                <div>
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-1 pb-3">
+                <div className="hidden min-w-0 sm:block">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Map view</p>
                   <h2 className="mt-0.5 text-base font-medium text-ink">Reports by location</h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setMapExpanded(false)}
-                  aria-label="Close expanded map"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:min-h-0"
-                >
-                  <Minimize2 size={15} aria-hidden="true" />
-                  Close map
-                </button>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setMapExpanded(false); setMobilePane('list') }}
+                    aria-label="Close map and return to reports"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden sm:h-9 sm:min-h-0"
+                  >
+                    <ArrowLeft size={15} aria-hidden="true" />
+                    List
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMapExpanded(false)}
+                    aria-label="Close expanded map"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:min-h-0"
+                  >
+                    <Minimize2 size={15} aria-hidden="true" />
+                    Close map
+                  </button>
+                </div>
               </div>
             )}
-            <div className={`relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line ${mapExpanded ? 'mt-3' : 'h-72 lg:h-full'}`}>
+            <div className={`relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line ${mapExpanded ? 'mt-3' : ''}`}>
               <ItemMap
                 items={filtered}
                 focusItemId={focusItemId}
@@ -288,7 +306,20 @@ export default function App() {
                   setSelectedItemId(id)
                 }}
                 expanded={mapExpanded}
+                visible={mobilePane === 'map'}
               />
+              {!mapExpanded && (
+                <button
+                  type="button"
+                  onClick={() => setMobilePane('list')}
+                  aria-label="Close map and return to reports"
+                  title="Back to reports"
+                  className="absolute left-16 top-3 z-[510] inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface/95 px-3 text-sm text-ink shadow-sm hover:bg-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                  Back to list
+                </button>
+              )}
               <div className="pointer-events-none absolute bottom-3 left-3 border border-line bg-surface/95 px-2 py-1 font-mono text-[10px] uppercase tracking-wide text-ink-soft">
                 Map view · Select a report to focus location
               </div>
@@ -310,7 +341,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-line bg-surface py-3">
+      <footer className="border-t border-line bg-surface pb-14 pt-3 sm:py-3">
         <div className="mx-auto max-w-screen-2xl px-4 text-[11px] text-ink-soft sm:px-6 lg:px-8">
           FoundIt Lost &amp; Found · Sign-in and contact access are limited in this pilot.
           {' '}Map data &copy; OpenStreetMap contributors.

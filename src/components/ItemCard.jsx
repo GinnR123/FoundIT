@@ -45,7 +45,7 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
       </div>
       <div className="mt-2 flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className={`text-base font-medium leading-snug ${muted ? 'text-ink-soft line-through decoration-line-strong' : 'text-ink'}`}>
+          <h3 className={`line-clamp-2 text-base font-medium leading-snug ${muted ? 'text-ink-soft line-through decoration-line-strong' : 'text-ink'}`}>
             {item.title}
           </h3>
           <p className="mt-1 line-clamp-1 text-sm text-ink-soft">{item.description}</p>
@@ -60,7 +60,7 @@ export default function ItemCard({ item, onClick, variant = 'row' }) {
       </button>
       {item.image_url && (
         <button type="button" onClick={() => onClick(item)} aria-label={`Open report and photo of ${item.title}`} className="mr-4 self-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <img src={item.image_url} alt="" loading="lazy" className="h-14 w-14 rounded-sm border border-line object-cover sm:h-16 sm:w-16" />
+          <img src={item.image_url} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-sm border border-line object-cover sm:h-20 sm:w-20" />
         </button>
       )}
       </div>
