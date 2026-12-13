@@ -4,6 +4,10 @@ This file records changes made to project files during Codex work. New entries a
 
 ## 2026-12-13
 
+### Favicon
+
+- Replaced the default SVG favicon with the supplied FoundIt PNG icon and removed the unreferenced old favicon asset.
+
 ### Automatic Insights refresh
 
 - The backend now schedules a debounced warehouse ETL refresh after report creation, edits, resolution, and soft deletion. Concurrent changes are coalesced and an in-progress refresh is rerun if more changes arrive.
