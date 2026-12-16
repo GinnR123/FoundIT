@@ -121,6 +121,21 @@ export default function ReportModal({ onClose, onCreated }) {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  function handleClearDraft() {
+    clearDraft()
+    setForm(EMPTY_FORM)
+    setErrors({})
+    setGeoState(null)
+    setGeoLookup(null)
+    removePhoto()
+    setSearchQuery('')
+    setSearchResults([])
+    if (pickerMarkerRef.current) {
+      pickerMarkerRef.current.remove()
+      pickerMarkerRef.current = null
+    }
+  }
+
   function set(field, value) {
     const nextForm = { ...form, [field]: value }
     setForm(nextForm)
@@ -293,7 +308,7 @@ export default function ReportModal({ onClose, onCreated }) {
     <Modal title="Report an Item" onClose={onClose} wide>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
-        {restored && <div className="mb-4 flex items-center justify-between rounded-md border border-found-bg bg-found-bg/30 px-3 py-2 text-sm text-found"><p>Draft restored</p><button type="button" onClick={clearDraft} className="text-[12px] underline hover:text-ink">Clear draft</button></div>}
+        {restored && <div className="mb-4 flex items-center justify-between rounded-md border border-found-bg bg-found-bg/30 px-3 py-2 text-sm text-found"><p>Draft restored</p><button type="button" onClick={handleClearDraft} className="text-[12px] underline hover:text-ink">Clear draft</button></div>}
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-soft">Item details</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
